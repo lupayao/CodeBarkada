@@ -59,6 +59,8 @@
                             <th scope="col">Email</th>
                             <th scope="col">Grade</th>
                             <th scope="col">Track</th>
+                            <th scope="col" class="text-end">Highest level</th>
+                            <th scope="col" class="text-end">Best WPM</th>
                             <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -76,6 +78,8 @@
                                 <td>{{ $member->email }}</td>
                                 <td>{{ $member->grade ?? '–' }}{{ $member->section ? '-'.$member->section : '' }}</td>
                                 <td>{{ $tracks[$member->track]['name'] ?? '–' }}</td>
+                                <td class="text-end">{{ $levels[$member->id] ?: '–' }}</td>
+                                <td class="text-end">{{ $bestWpm[$member->id] ?? '–' }}</td>
                                 <td>
                                     <span class="badge rounded-pill tone-{{ $statuses[$member->id]['tone'] }}">{{ $statuses[$member->id]['label'] }}</span>
                                 </td>

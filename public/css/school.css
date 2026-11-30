@@ -215,3 +215,37 @@ h1{font-weight:800}
 .typing-passage .cur{color:var(--text); border-bottom:2px solid var(--sun)}
 .typing-box{font-family:var(--f-mono)}
 .typing-timer{background:var(--panel2); color:var(--sun); font-family:var(--f-mono)}
+/* The stage list: the stage you're on gets a yellow bar on the left */
+.typing-stage-levels{flex:none; width:3.2rem; padding-top:2px; font-variant-numeric:tabular-nums}
+.typing-stage-now{border-left:3px solid var(--sun); padding-left:.5rem; margin-left:calc(-.5rem - 3px)}
+
+/* 8. Leaderboard (resources/views/leaderboard.blade.php) */
+.lb-rank{display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:50%;
+  font-weight:800; font-variant-numeric:tabular-nums; background:var(--panel2)}
+/* Top 3 wear the sail colors: yellow, red, blue */
+.lb-medal-1{background:var(--sun); color:var(--ink)}
+.lb-medal-2{background:var(--sail-red); color:#fff}
+.lb-medal-3{background:var(--sky); color:var(--ink)}
+/* Your own row: a soft yellow tint (the "You" badge says it in words too) */
+.table > tbody > tr.lb-me > *{--bs-table-bg-state:rgba(249,201,53,.14)}
+
+/* 9. Typing lesson (resources/views/typing-lesson.blade.php) */
+.lesson-num{display:inline-flex; align-items:center; justify-content:center; width:1.8rem; height:1.8rem; margin-right:.4rem;
+  border-radius:50%; background:var(--sun); color:var(--ink); font-size:1rem; font-weight:800; vertical-align:.15em}
+@media (min-width:992px){ .lesson-aside{position:sticky; top:6rem} }
+
+/* The keyboard picture: one flex row per keyboard row; wider keys get a bigger flex-grow (set in the view) */
+.kb{display:flex; flex-direction:column; gap:5px; min-width:640px; padding:10px; border-radius:12px; background:var(--ink); border:1px solid var(--line)}
+.kb-row{display:flex; gap:5px}
+.kb-key{flex:1 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:2.2rem; height:2.8rem;
+  border-radius:6px; color:var(--ink); font-family:var(--f-mono); font-size:.85rem; font-weight:700; line-height:1.1; position:relative}
+.kb-key small{font-size:.7rem; font-weight:400}
+/* One color per finger (the same on both hands); dark ink text passes 4.5:1 on all of them */
+.kb-pinky{background:var(--coral)}
+.kb-ring{background:var(--good)}
+.kb-middle{background:var(--sky)}
+.kb-index{background:var(--sun)}
+.kb-thumb{background:var(--muted)}
+.kb-home{box-shadow:0 0 0 3px var(--ink), 0 0 0 5px var(--sun)}
+/* The bumps on F and J */
+.kb-bump::after{content:""; position:absolute; bottom:6px; width:12px; height:3px; border-radius:2px; background:var(--ink)}

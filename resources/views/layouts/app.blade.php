@@ -37,9 +37,13 @@
                                     <a href="{{ route('adviser.members.index') }}" @class(['nav-link', 'active' => request()->routeIs('adviser.members.*')])
                                        @if (request()->routeIs('adviser.members.*')) aria-current="page" @endif>Members</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('leaderboard') }}" @class(['nav-link', 'active' => request()->routeIs('leaderboard')])
+                                       @if (request()->routeIs('leaderboard')) aria-current="page" @endif>Leaderboard</a>
+                                </li>
                             </ul>
                         @else
-                            {{-- The member's menu (Modules, Leaderboard come later) --}}
+                            {{-- The member's menu (Modules come later) --}}
                             <ul class="navbar-nav me-auto gap-1" aria-label="Member menu">
                                 <li class="nav-item">
                                     <a href="{{ route('home') }}" @class(['nav-link', 'active' => request()->routeIs('home')])
@@ -48,6 +52,10 @@
                                 <li class="nav-item">
                                     <a href="{{ route('typing.show') }}" @class(['nav-link', 'active' => request()->routeIs('typing.*')])
                                        @if (request()->routeIs('typing.*')) aria-current="page" @endif>Typing</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('leaderboard') }}" @class(['nav-link', 'active' => request()->routeIs('leaderboard')])
+                                       @if (request()->routeIs('leaderboard')) aria-current="page" @endif>Leaderboard</a>
                                 </li>
                                 <li class="nav-item">
                                     <a href="{{ route('profile.edit') }}" @class(['nav-link', 'active' => request()->routeIs('profile.*')])

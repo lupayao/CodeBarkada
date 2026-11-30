@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One finished typing test. The scores are worked out in CodeBarkadaService.
  */
-#[Fillable(['user_id', 'passage', 'wpm', 'accuracy', 'duration_seconds'])]
+#[Fillable(['user_id', 'passage', 'level', 'wpm', 'accuracy', 'duration_seconds', 'target_wpm', 'target_accuracy', 'passed'])]
 class TypingResult extends Model
 {
     protected function casts(): array
@@ -18,6 +18,10 @@ class TypingResult extends Model
             'wpm' => 'integer',
             'accuracy' => 'integer',
             'duration_seconds' => 'integer',
+            'level' => 'integer',
+            'target_wpm' => 'integer',
+            'target_accuracy' => 'integer',
+            'passed' => 'boolean',
         ];
     }
 

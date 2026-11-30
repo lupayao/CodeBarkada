@@ -99,8 +99,45 @@
             </div>
         </div>
 
+        {{-- 5. Typing --}}
+        <div class="card p-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="h5 mb-0">Typing</h2>
+                <a class="small" href="{{ route('leaderboard') }}">Full leaderboard</a>
+            </div>
+            <div class="row g-4">
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Average best WPM</span>
+                    <span class="stat-value">{{ $stats['typing']['averageBestWpm'] ?? '–' }}</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Members tested</span>
+                    <span class="stat-value">{{ $stats['typing']['tested'] }}</span>
+                    <span class="small text-body-secondary">of {{ $stats['total'] }}</span>
+                </div>
+                <div class="col-md-6">
+                    <span class="stat-label d-block mb-2">Top 5 typists</span>
+                    @if ($stats['typing']['top']->isEmpty())
+                        <p class="text-body-secondary small mb-0">No ranked tests yet.</p>
+                    @else
+                        <ol class="list-unstyled mb-0">
+                            @foreach ($stats['typing']['top'] as $row)
+                                <li class="d-flex align-items-center gap-2 py-1">
+                                    <span @class(['lb-rank', 'lb-medal-'.$row['rank'] => $row['rank'] <= 3])>{{ $row['rank'] }}</span>
+                                    <x-avatar :user="$row['member']" size="28" />
+                                    <a class="flex-grow-1 text-truncate" href="{{ route('adviser.members.show', $row['member']) }}">{{ $row['member']->fullName() }}</a>
+                                    <span class="small text-body-secondary text-nowrap">Lvl {{ $row['level'] }}</span>
+                                    <span class="fw-bold text-nowrap">{{ $row['best']->wpm }} WPM</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                </div>
+            </div>
+        </div>
+
         <div class="row g-4">
-            {{-- 5. Needs attention --}}
+            {{-- 6. Needs attention --}}
             <div class="col-lg-7">
                 <div class="card p-4 h-100">
                     <h2 class="h5 mb-3">Needs attention ({{ $stats['needsAttentionCount'] }})</h2>
@@ -129,7 +166,7 @@
                 </div>
             </div>
 
-            {{-- 6. Recently added --}}
+            {{-- 7. Recently added --}}
             <div class="col-lg-5">
                 <div class="card p-4 h-100">
                     <h2 class="h5 mb-3">Recently added</h2>

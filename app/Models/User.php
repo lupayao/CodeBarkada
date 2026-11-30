@@ -40,6 +40,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'birthday' => 'date',
+            'typing_lesson_seen_at' => 'datetime',
         ];
     }
 

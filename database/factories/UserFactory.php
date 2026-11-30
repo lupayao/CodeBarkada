@@ -38,6 +38,7 @@ class UserFactory extends Factory
             'birthday' => fake()->dateTimeBetween('-17 years', '-12 years')->format('Y-m-d'),
             'sex' => fake()->randomElement(['female', 'male']),
             'address' => fake()->streetAddress().', '.fake()->city(),
+            'typing_lesson_seen_at' => now(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -46,7 +47,7 @@ class UserFactory extends Factory
 
     /**
      * A member who was just added: default password, no codename/track/avatar
-     * and no birthday/sex/address yet.
+     * no birthday/sex/address, and hasn't read the typing lesson yet.
      */
     public function newMember(): static
     {
@@ -58,6 +59,7 @@ class UserFactory extends Factory
             'birthday' => null,
             'sex' => null,
             'address' => null,
+            'typing_lesson_seen_at' => null,
         ]);
     }
 

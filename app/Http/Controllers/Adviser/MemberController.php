@@ -21,11 +21,14 @@ class MemberController extends Controller
             ->orderBy('section')
             ->orderBy('last_name')
             ->orderBy('first_name')
+            ->with('typingResults')
             ->get();
 
         return view('adviser.members', [
             'members' => $members,
             'statuses' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->memberStatus($m)]),
+            'bestWpm' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->bestTypingResult($m->typingResults)?->wpm]),
+            'levels' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->typingLevel($m->typingResults)['reached']]),
             'tracks' => $codeBarkada->tracks(),
             'emailDomain' => config('codebarkada.email_domain'),
         ]);
@@ -49,8 +52,12 @@ class MemberController extends Controller
     {
         abort_unless($codeBarkada->isManageable($member), 404);
 
+        $member->load('typingResults');
+
         return view('adviser.member', [
             'member' => $member,
+            'typing' => $codeBarkada->typingSummary($member->typingResults),
+            'minAccuracy' => CodeBarkadaService::MIN_RANKED_ACCURACY,
             'status' => $codeBarkada->memberStatus($member),
             'tracks' => $codeBarkada->tracks(),
             'sexes' => $codeBarkada->sexes(),

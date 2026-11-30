@@ -5,6 +5,7 @@ use App\Http\Controllers\AdviserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TypingController;
 use App\Http\Controllers\WelcomeController;
@@ -41,8 +42,14 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                 // Typing speed test
                 Route::get('/typing', [TypingController::class, 'show'])->name('typing.show');
                 Route::post('/typing', [TypingController::class, 'store'])->name('typing.store');
+                // The lesson every member reads before their first test (and can read again any time).
+                Route::get('/typing/lesson', [TypingController::class, 'lesson'])->name('typing.lesson');
+                Route::post('/typing/lesson', [TypingController::class, 'finishLesson'])->name('typing.lesson.finish');
             });
         });
+
+        // The leaderboard: for members (after the welcome setup) and the adviser.
+        Route::get('/leaderboard', [LeaderboardController::class, 'index'])->middleware('profile.done')->name('leaderboard');
 
         // Adviser pages
         Route::middleware('role:adviser')->prefix('adviser')->name('adviser.')->group(function () {

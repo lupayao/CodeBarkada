@@ -307,6 +307,7 @@ class CodeBarkadaService
             'needsAttention' => $unfinished->take(8)->map(fn (User $m) => ['member' => $m, 'status' => $statusOf[$m->id]])->values(),
             'needsAttentionCount' => $unfinished->count(),
             'recent' => $members->sortBy([['created_at', 'desc'], ['id', 'desc']])->take(5)->values(),
+            'typing' => $this->typingDashboard($members),
         ];
     }
 
@@ -367,32 +368,215 @@ class CodeBarkadaService
     }
 
     // ---------------------------------------------------------------------
-    // Typing test
+    // Typing test: endless levels
     // ---------------------------------------------------------------------
 
     /** School rule: a typing speed above this is treated as pasted, not typed. */
     public const MAX_WPM = 200;
 
+    /** A new content stage starts every this many levels. */
+    public const LEVELS_PER_STAGE = 5;
+
     /**
-     * The practice passages, with code-flavored text so members practice
-     * the symbols they use in contests. One line each (no Tab key needed).
+     * The content stages, easiest first. Each stage adds something new to type.
+     * The last stage (code) goes on forever, with longer passages and higher targets.
      */
-    public function typingPassages(): array
+    public function typingStages(): array
     {
+        $stages = [
+            'words' => ['name' => 'Words', 'about' => 'Short lowercase words.'],
+            'punctuation' => ['name' => 'Punctuation', 'about' => 'Sentences with capitals, commas and periods.'],
+            'numbers' => ['name' => 'Numbers', 'about' => 'Numbers and operators like x = 42 + y.'],
+            'keywords' => ['name' => 'Keywords', 'about' => 'Code words like for, while, return and int.'],
+            'symbols' => ['name' => 'Symbols', 'about' => 'Brackets and symbols like a[i], {}, != and &&.'],
+            'code' => ['name' => 'Code', 'about' => 'Real lines of code in your track. This stage never ends.'],
+        ];
+
+        // Add each stage's levels, e.g. "1–5", "6–10", … "26+".
+        $i = 0;
+        foreach ($stages as $key => $stage) {
+            $from = $i * self::LEVELS_PER_STAGE + 1;
+            $stages[$key]['levels'] = $key === 'code' ? "{$from}+" : $from.'–'.($from + self::LEVELS_PER_STAGE - 1);
+            $i++;
+        }
+
+        return $stages;
+    }
+
+    /** Which stage a level belongs to (levels 1–5: words, 6–10: punctuation, … 26 and up: code). */
+    public function stageForLevel(int $level): string
+    {
+        $keys = array_keys($this->typingStages());
+        $index = min(intdiv(max(1, $level) - 1, self::LEVELS_PER_STAGE), count($keys) - 1);
+
+        return $keys[$index];
+    }
+
+    /**
+     * The target for a level.
+     *  - WPM rises fast at first, then more slowly, but never stops:
+     *    15 + 60 × ln(1 + level ÷ 10) gives about 21 at level 1, 57 at level 10, 123 at level 50.
+     *  - Accuracy needed: 85% (levels 1–10), 90% (11–25), 95% (26–50), 98% (51 and up).
+     */
+    public function levelTarget(int $level): array
+    {
+        $accuracy = match (true) {
+            $level <= 10 => 85,
+            $level <= 25 => 90,
+            $level <= 50 => 95,
+            default => 98,
+        };
+
         return [
-            'py-loop' => 'for i in range(n): total += a[i] # add every number in the list to the total',
-            'py-input' => 'n, k = map(int, input().split()) reads two numbers from one line of input.',
-            'py-dict' => 'count = {} then count[x] = count.get(x, 0) + 1 counts how often each x appears.',
-            'cpp-loop' => 'for (int i = 0; i < n; i++) { sum += a[i]; } adds up an array in C++.',
-            'cpp-io' => 'int n; cin >> n; cout << n * 2 << endl; reads a number and prints its double.',
-            'logic' => 'If every test case passes on your laptop, try the edge cases: 0, 1, and the biggest n.',
+            'wpm' => (int) round(15 + 60 * log(1 + $level / 10)),
+            'accuracy' => $accuracy,
         ];
     }
 
-    /** Pick a random passage key for the next test. */
-    public function pickPassage(): string
+    /**
+     * Where a member is in the levels, worked out from all their tests.
+     *  - level: the level they are on now (highest passed level + 1). You never go down.
+     *  - target: what this test must reach. The WPM is the level's target or, if higher,
+     *    your recent average at this stage + 2, so you always have to beat yourself.
+     *
+     * @param  Collection<int, TypingResult>  $results  all of the member's tests
+     */
+    public function typingLevel(Collection $results): array
     {
-        return array_rand($this->typingPassages());
+        $reached = (int) $results->where('passed', true)->max('level');
+        $level = $reached + 1;
+        $stage = $this->stageForLevel($level);
+        $target = $this->levelTarget($level);
+
+        // Your last 5 tests at this stage. With at least 3 of them, beat their average by 2.
+        $atStage = $results
+            ->filter(fn (TypingResult $r) => $r->level > 0 && $this->stageForLevel($r->level) === $stage)
+            ->sortBy([['created_at', 'desc'], ['id', 'desc']])
+            ->take(5);
+        if ($atStage->count() >= 3) {
+            $target['wpm'] = max($target['wpm'], (int) round($atStage->avg('wpm')) + 2);
+        }
+        $target['wpm'] = min($target['wpm'], self::MAX_WPM);
+
+        $stageIndex = array_search($stage, array_keys($this->typingStages()), true);
+        $lastStage = $stageIndex === count($this->typingStages()) - 1;
+
+        return [
+            'level' => $level,
+            'reached' => $reached,
+            'stage' => $stage,
+            'target' => $target,
+            // Progress through the current stage, e.g. level 13 is the 3rd of 5 in "numbers".
+            // The code stage never ends, so it counts in blocks of 5 levels instead.
+            'stageStep' => $step = ($level - 1) % self::LEVELS_PER_STAGE + 1,
+            'stagePercent' => (int) round(($step - 1) / self::LEVELS_PER_STAGE * 100),
+            'levelsToNextStage' => self::LEVELS_PER_STAGE - $step + 1,
+            'nextStage' => $lastStage ? null : array_keys($this->typingStages())[$stageIndex + 1],
+        ];
+    }
+
+    /**
+     * Make a new, never-repeating passage for a level.
+     * Higher levels are longer (60 + 6 characters per level, up to 320) and use more kinds of characters.
+     * One line only, so no Tab or Enter key is needed.
+     */
+    public function generatePassage(int $level, ?string $track = null): string
+    {
+        $stage = $this->stageForLevel($level);
+        $length = min(60 + 6 * $level, 320);
+
+        $words = ['the', 'code', 'runs', 'loop', 'data', 'list', 'input', 'output', 'test', 'case', 'fast', 'team',
+            'club', 'array', 'value', 'print', 'read', 'line', 'word', 'key', 'sort', 'find', 'sum', 'max', 'min',
+            'count', 'start', 'end', 'step', 'next', 'last', 'first', 'check', 'add', 'keep', 'try', 'again', 'each',
+            'item', 'grid', 'path', 'node', 'tree', 'graph', 'solve', 'task', 'time', 'limit', 'answer', 'and', 'then'];
+        $vars = ['a', 'b', 'n', 'x', 'y', 'i', 'k', 'sum', 'total', 'ans', 'count'];
+        $pick = fn (array $list) => $list[array_rand($list)];
+        // Fill a pattern: every {v} gets its own random variable and every {n} its own number 0–99.
+        $fill = fn (string $pattern) => preg_replace_callback(
+            '/\{v\}|\{n\}/',
+            fn ($m) => $m[0] === '{v}' ? $pick($vars) : (string) random_int(0, 99),
+            $pattern
+        );
+
+        // One "piece" of text, depending on the stage. Later stages mix in the earlier kinds too.
+        $piece = function () use ($stage, $track, $words, $pick, $fill): string {
+            $roll = random_int(1, 100);
+
+            if ($stage === 'code') {
+                return $fill($this->codeLine($track, $pick));
+            }
+            if ($stage === 'symbols' && $roll <= 35) {
+                return $fill($pick([
+                    'a[{v}]', '({v} + {n})', 'f({v})', '{v} != {n}', '{v} <= {n}', '{v} >= {n}', '{v} == {n}',
+                    '{v}++', '{v}--', 'a[i][j]', '{v} && {v}', '{v} || {v}', '{ {v} }', '"ok"', "'a'", '{v} % 2',
+                ]));
+            }
+            if (in_array($stage, ['keywords', 'symbols'], true) && $roll <= 60) {
+                return $fill($pick([
+                    'if {v} > {n}', 'else', 'for each {v}', 'while {v} < {n}', 'return {v}', 'break', 'continue',
+                    'int {v}', 'def solve', 'true', 'false', 'import math', 'class Node', 'elif {v} == {n}',
+                ]));
+            }
+            if (in_array($stage, ['numbers', 'keywords', 'symbols'], true) && $roll <= 80) {
+                return $fill($pick([
+                    '{v} = {n}', '{n} + {n}', '{v} * {n}', '{v} - {n}', '{v} = {v} + {n}', '{n} / {n}', '{n}',
+                ]));
+            }
+
+            return $pick($words);
+        };
+
+        $text = '';
+        $sentence = 0;   // words in the current sentence (for capitals and periods)
+        while (mb_strlen($text) < $length) {
+            $next = $piece();
+
+            if ($stage !== 'words' && $stage !== 'code') {
+                // Sentences: a capital letter at the start (on plain words only, so code stays as it is),
+                // a period after 4 to 7 pieces, and sometimes a comma.
+                if ($sentence === 0 && in_array($next, $words, true)) {
+                    $next = ucfirst($next);
+                }
+                $sentence++;
+                if ($sentence >= random_int(4, 7)) {
+                    $next .= '.';
+                    $sentence = 0;
+                } elseif (random_int(1, 6) === 1) {
+                    $next .= ',';
+                }
+            }
+
+            $text .= ($text === '' ? '' : ' ').$next;
+        }
+
+        // Words and sentences end neatly with a period; code ends where the line ends.
+        $text = rtrim($text, ',');
+
+        return in_array($stage, ['words', 'code'], true) || str_ends_with($text, '.') ? $text : $text.'.';
+    }
+
+    /** One random line of code for the "code" stage, in the member's track (Python, C++, or a mix). */
+    private function codeLine(?string $track, callable $pick): string
+    {
+        $python = [
+            'for i in range({n}):', 'total += a[i]', 'if {v} % 2 == 0:', 'print(max(a))', 'n, k = map(int, input().split())',
+            'a = list(map(int, input().split()))', 'ans = min(ans, {v})', 'while lo < hi:', 'mid = (lo + hi) // 2',
+            'return {v} * {n}', 'seen = set()', 'count[{v}] = count.get({v}, 0) + 1', 'a.sort(reverse=True)',
+            'print(" ".join(map(str, a)))', 'def solve({v}):', 'dp[i] = dp[i - 1] + dp[i - 2]',
+        ];
+        $cpp = [
+            'for (int i = 0; i < n; i++) {', 'sum += a[i];', 'if ({v} % 2 == 0) {', 'cin >> n >> k;',
+            'cout << ans << endl;', 'vector<int> a(n);', 'ans = min(ans, {v});', 'while (lo < hi) {',
+            'int mid = (lo + hi) / 2;', 'return {v} * {n};', 'sort(a.begin(), a.end());', 'long long total = 0;',
+            '#include <bits/stdc++.h>', 'map<int, int> cnt;', 'dp[i] = dp[i - 1] + dp[i - 2];', '}',
+        ];
+        $lines = match ($track) {
+            'py' => $python,
+            'cpp' => $cpp,
+            default => array_merge($python, $cpp),
+        };
+
+        return $pick($lines);
     }
 
     /**
@@ -400,6 +584,7 @@ class CodeBarkadaService
      *  - Characters are compared one by one with the passage (capitals and spaces count).
      *  - accuracy = correct characters ÷ characters typed (extra characters count as wrong).
      *  - wpm = (correct characters ÷ 5) ÷ minutes, so mistakes lower the speed too.
+     *  - complete: the whole passage was typed (a few perfect characters can't win).
      */
     public function typingScore(string $passage, string $typed, int $seconds): array
     {
@@ -422,26 +607,241 @@ class CodeBarkadaService
             'wpm' => (int) round(($correct / 5) / ($seconds / 60)),
             'accuracy' => count($got) === 0 ? 0 : (int) round($correct / count($got) * 100),
             'seconds' => $seconds,
+            'typed' => count($got),
+            'length' => count($want),
+            'complete' => count($got) >= count($want),
         ];
     }
 
     /**
-     * Score a finished test and save it for the member.
-     * Returns null when the speed is impossible (the text was most likely pasted).
+     * Score a finished level test, save it, and give back the message for the member.
+     * $test is what TypingController kept in the session: text, level, target, started_at.
+     * Nothing is saved when the passage wasn't finished or the speed is impossible.
      */
-    public function recordTypingResult(User $member, string $passageKey, string $typed, int $seconds): ?TypingResult
+    public function finishTypingTest(User $member, array $test, string $typed, int $seconds): string
     {
-        $score = $this->typingScore($this->typingPassages()[$passageKey], $typed, $seconds);
+        $score = $this->typingScore($test['text'], $typed, $seconds);
 
+        if (! $score['complete']) {
+            return "Not saved: type the whole passage before you submit (you typed {$score['typed']} of {$score['length']} characters).";
+        }
         if ($score['wpm'] > self::MAX_WPM) {
-            return null;
+            return 'That was too fast to be typed by hand. Please type the passage yourself.';
         }
 
-        return $member->typingResults()->create([
-            'passage' => $passageKey,
+        $target = $test['target'];
+        $passed = $score['wpm'] >= $target['wpm'] && $score['accuracy'] >= $target['accuracy'];
+
+        $member->typingResults()->create([
+            'passage' => $this->stageForLevel($test['level']),
+            'level' => $test['level'],
             'wpm' => $score['wpm'],
             'accuracy' => $score['accuracy'],
             'duration_seconds' => min($score['seconds'], 65535),   // fits the database column
+            'target_wpm' => $target['wpm'],
+            'target_accuracy' => $target['accuracy'],
+            'passed' => $passed,
         ]);
+
+        $got = "{$score['wpm']} WPM at {$score['accuracy']}% accuracy";
+
+        return $passed
+            ? "Level {$test['level']} passed with {$got}! Level ".($test['level'] + 1).' unlocked.'
+            : "Not yet: Level {$test['level']} needs {$target['wpm']} WPM at {$target['accuracy']}% accuracy. You got {$got}. Try again!";
+    }
+
+    // ---------------------------------------------------------------------
+    // Typing lesson
+    // ---------------------------------------------------------------------
+
+    /** School rule: every member reads the typing lesson once, before their first typing test. */
+    public function needsTypingLesson(User $user): bool
+    {
+        return $user->isMember() && $user->typing_lesson_seen_at === null;
+    }
+
+    /** The member has read the lesson. Reading it again later doesn't change the date. */
+    public function markTypingLessonSeen(User $user): void
+    {
+        if ($user->typing_lesson_seen_at === null) {
+            $user->forceFill(['typing_lesson_seen_at' => now()])->save();
+        }
+    }
+
+    /**
+     * The fingers, in order from the left pinky to the right pinky.
+     * "tone" picks the key color in school.css (both hands use the same color for the same finger).
+     */
+    public function fingers(): array
+    {
+        return [
+            'l-pinky' => ['name' => 'Left pinky', 'tone' => 'pinky'],
+            'l-ring' => ['name' => 'Left ring', 'tone' => 'ring'],
+            'l-middle' => ['name' => 'Left middle', 'tone' => 'middle'],
+            'l-index' => ['name' => 'Left index', 'tone' => 'index'],
+            'thumbs' => ['name' => 'Thumbs', 'tone' => 'thumb'],
+            'r-index' => ['name' => 'Right index', 'tone' => 'index'],
+            'r-middle' => ['name' => 'Right middle', 'tone' => 'middle'],
+            'r-ring' => ['name' => 'Right ring', 'tone' => 'ring'],
+            'r-pinky' => ['name' => 'Right pinky', 'tone' => 'pinky'],
+        ];
+    }
+
+    /**
+     * A US QWERTY keyboard (the layout used in Philippine schools), row by row.
+     * Each key: label, the symbol you get with Shift (if any), which finger presses it,
+     * how wide it is (1 = a normal key), and whether it is a home-row key or has a bump (F and J).
+     */
+    public function keyboardFingers(): array
+    {
+        // 'key' => [shift symbol, finger, width]
+        $rows = [
+            ['`' => ['~', 'l-pinky'], '1' => ['!', 'l-pinky'], '2' => ['@', 'l-ring'], '3' => ['#', 'l-middle'],
+                '4' => ['$', 'l-index'], '5' => ['%', 'l-index'], '6' => ['^', 'r-index'], '7' => ['&', 'r-index'],
+                '8' => ['*', 'r-middle'], '9' => ['(', 'r-ring'], '0' => [')', 'r-pinky'], '-' => ['_', 'r-pinky'],
+                '=' => ['+', 'r-pinky'], 'Backspace' => [null, 'r-pinky', 2]],
+            ['Tab' => [null, 'l-pinky', 1.5], 'Q' => [null, 'l-pinky'], 'W' => [null, 'l-ring'], 'E' => [null, 'l-middle'],
+                'R' => [null, 'l-index'], 'T' => [null, 'l-index'], 'Y' => [null, 'r-index'], 'U' => [null, 'r-index'],
+                'I' => [null, 'r-middle'], 'O' => [null, 'r-ring'], 'P' => [null, 'r-pinky'], '[' => ['{', 'r-pinky'],
+                ']' => ['}', 'r-pinky'], '\\' => ['|', 'r-pinky', 1.5]],
+            ['Caps' => [null, 'l-pinky', 1.75], 'A' => [null, 'l-pinky'], 'S' => [null, 'l-ring'], 'D' => [null, 'l-middle'],
+                'F' => [null, 'l-index'], 'G' => [null, 'l-index'], 'H' => [null, 'r-index'], 'J' => [null, 'r-index'],
+                'K' => [null, 'r-middle'], 'L' => [null, 'r-ring'], ';' => [':', 'r-pinky'], "'" => ['"', 'r-pinky'],
+                'Enter' => [null, 'r-pinky', 2.25]],
+            ['Shift' => [null, 'l-pinky', 2.25], 'Z' => [null, 'l-pinky'], 'X' => [null, 'l-ring'], 'C' => [null, 'l-middle'],
+                'V' => [null, 'l-index'], 'B' => [null, 'l-index'], 'N' => [null, 'r-index'], 'M' => [null, 'r-index'],
+                ',' => ['<', 'r-middle'], '.' => ['>', 'r-ring'], '/' => ['?', 'r-pinky'], 'Shift ' => [null, 'r-pinky', 2.75]],
+            ['Space' => [null, 'thumbs', 6]],
+        ];
+
+        $home = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';'];
+        $fingers = $this->fingers();
+
+        return array_map(fn (array $row) => array_map(
+            fn (string $key, array $info) => [
+                'label' => trim($key),   // "Shift " has a space only to keep the two Shift keys apart
+                'shift' => $info[0],
+                'finger' => $info[1],
+                'tone' => $fingers[$info[1]]['tone'],
+                'width' => $info[2] ?? 1,
+                'home' => in_array($key, $home, true),
+                'bump' => in_array($key, ['F', 'J'], true),
+            ],
+            array_keys($row),
+            $row
+        ), $rows);
+    }
+
+    /**
+     * The same keyboard, listed finger by finger, for the table under the picture.
+     * Gives back finger key => ['name', 'tone', 'keys' => ['Q', 'A', …]].
+     */
+    public function fingerGuide(): array
+    {
+        $guide = array_map(fn (array $finger) => $finger + ['keys' => []], $this->fingers());
+
+        foreach ($this->keyboardFingers() as $row) {
+            foreach ($row as $key) {
+                $guide[$key['finger']]['keys'][] = $key['shift'] ? "{$key['label']} {$key['shift']}" : $key['label'];
+            }
+        }
+
+        return $guide;
+    }
+
+    // ---------------------------------------------------------------------
+    // Typing results and leaderboard
+    // ---------------------------------------------------------------------
+
+    /** School rule: only tests with at least this accuracy (percent) count as a member's best. */
+    public const MIN_RANKED_ACCURACY = 85;
+
+    /**
+     * A member's best test: the highest WPM among tests with enough accuracy.
+     * Ties go to the higher accuracy, then to the test that was taken first.
+     * Null when no test is accurate enough yet.
+     *
+     * @param  Collection<int, TypingResult>  $results
+     */
+    public function bestTypingResult(Collection $results): ?TypingResult
+    {
+        return $results
+            ->where('accuracy', '>=', self::MIN_RANKED_ACCURACY)
+            ->sortBy([['wpm', 'desc'], ['accuracy', 'desc'], ['created_at', 'asc'], ['id', 'asc']])
+            ->first();
+    }
+
+    /**
+     * Everything the Manage page shows about one member's typing.
+     * Averages use the last 5 tests (any accuracy), so they show how the member is doing lately.
+     *
+     * @param  Collection<int, TypingResult>  $results  all of the member's tests
+     */
+    public function typingSummary(Collection $results): array
+    {
+        $newestFirst = $results->sortBy([['created_at', 'desc'], ['id', 'desc']])->values();
+        $lastFive = $newestFirst->take(5);
+
+        return [
+            'count' => $results->count(),
+            'level' => $this->typingLevel($results),
+            'best' => $this->bestTypingResult($results),
+            'averageWpm' => $lastFive->isEmpty() ? null : (int) round($lastFive->avg('wpm')),
+            'averageAccuracy' => $lastFive->isEmpty() ? null : (int) round($lastFive->avg('accuracy')),
+            'lastTestedAt' => $newestFirst->first()?->created_at,
+            'recent' => $newestFirst->take(10),
+        ];
+    }
+
+    /**
+     * The typing leaderboard. Members are ranked by the highest level they passed,
+     * then by their best test (see bestTypingResult). Members without an
+     * accurate-enough test are left out.
+     *
+     * @param  Collection<int, User>  $members  members with their typingResults loaded
+     * @param  User|null  $viewer  the person looking, to find "your rank"
+     * @return array{rows: Collection, mine: ?array, total: int}
+     */
+    public function typingLeaderboard(Collection $members, ?User $viewer = null, int $limit = 20): array
+    {
+        $ranked = $members
+            ->map(fn (User $m) => [
+                'member' => $m,
+                'best' => $this->bestTypingResult($m->typingResults),
+                'level' => (int) $m->typingResults->where('passed', true)->max('level'),
+            ])
+            ->filter(fn (array $row) => $row['best'] !== null)
+            ->sortBy([
+                fn ($a, $b) => $b['level'] <=> $a['level'],
+                fn ($a, $b) => $b['best']->wpm <=> $a['best']->wpm,
+                fn ($a, $b) => $b['best']->accuracy <=> $a['best']->accuracy,
+                fn ($a, $b) => $a['best']->created_at <=> $b['best']->created_at,
+                fn ($a, $b) => $a['best']->id <=> $b['best']->id,
+            ])
+            ->values()
+            ->map(fn (array $row, int $i) => $row + ['rank' => $i + 1]);
+
+        return [
+            'rows' => $ranked->take($limit),
+            'mine' => $viewer ? $ranked->first(fn (array $row) => $row['member']->is($viewer)) : null,
+            'total' => $ranked->count(),
+        ];
+    }
+
+    /**
+     * The typing numbers on the adviser dashboard.
+     *
+     * @param  Collection<int, User>  $members  members with their typingResults loaded
+     */
+    private function typingDashboard(Collection $members): array
+    {
+        $ranked = $this->typingLeaderboard($members, limit: PHP_INT_MAX)['rows'];
+
+        return [
+            'tested' => $members->filter(fn (User $m) => $m->typingResults->isNotEmpty())->count(),
+            // The club average is the average of each ranked member's best WPM.
+            'averageBestWpm' => $ranked->isEmpty() ? null : (int) round($ranked->avg(fn (array $row) => $row['best']->wpm)),
+            'top' => $ranked->take(5),
+        ];
     }
 }

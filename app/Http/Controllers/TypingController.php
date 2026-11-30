@@ -10,26 +10,58 @@ use Illuminate\View\View;
 class TypingController extends Controller
 {
     /**
-     * Show a new passage and start the clock.
-     * The passage and start time are kept in the session (on the server),
+     * Show a new passage for the member's level and start the clock.
+     * The passage, level, target and start time are kept in the session (on the server),
      * so a member can't change them or fake the time.
      */
-    public function show(Request $request, CodeBarkadaService $codeBarkada): View
+    public function show(Request $request, CodeBarkadaService $codeBarkada): View|RedirectResponse
     {
-        $passageKey = $codeBarkada->pickPassage();
+        $user = $request->user();
+
+        // First time here? Read the lesson first.
+        if ($codeBarkada->needsTypingLesson($user)) {
+            return redirect()->route('typing.lesson');
+        }
+
+        $results = $user->typingResults()->latest()->latest('id')->get();
+        $level = $codeBarkada->typingLevel($results);
+        $passage = $codeBarkada->generatePassage($level['level'], $user->track);
 
         $request->session()->put('typing', [
-            'passage' => $passageKey,
+            'text' => $passage,
+            'level' => $level['level'],
+            'target' => $level['target'],
             'started_at' => now()->getTimestamp(),
         ]);
 
         return view('typing', [
-            'passage' => $codeBarkada->typingPassages()[$passageKey],
-            'results' => $request->user()->typingResults()->latest()->take(5)->get(),
+            'passage' => $passage,
+            'level' => $level,
+            'stages' => $codeBarkada->typingStages(),
+            'levelsPerStage' => CodeBarkadaService::LEVELS_PER_STAGE,
+            'results' => $results->take(5),
         ]);
     }
 
-    /** Score what the member typed, save it, and show a new passage. */
+    /** The typing lesson: posture, home row, which finger presses which key, and keyboard history. */
+    public function lesson(Request $request, CodeBarkadaService $codeBarkada): View
+    {
+        return view('typing-lesson', [
+            'firstTime' => $codeBarkada->needsTypingLesson($request->user()),
+            'keyboard' => $codeBarkada->keyboardFingers(),
+            'fingers' => $codeBarkada->fingerGuide(),
+        ]);
+    }
+
+    /** "I've read the lesson": remember it, then open the typing test. */
+    public function finishLesson(Request $request, CodeBarkadaService $codeBarkada): RedirectResponse
+    {
+        $codeBarkada->markTypingLessonSeen($request->user());
+
+        return redirect()->route('typing.show')->with('status', 'Lesson done! Fingers on the home row, and let\'s type.');
+    }
+
+    /** Score what the member typed, save it, and show the next passage. */
     public function store(Request $request, CodeBarkadaService $codeBarkada): RedirectResponse
     {
         $data = $request->validate(
@@ -40,18 +72,13 @@ class TypingController extends Controller
         // pull() reads the test and removes it, so the same test can't be sent twice.
         $test = $request->session()->pull('typing');
 
-        if (! $test || ! isset($codeBarkada->typingPassages()[$test['passage']])) {
+        if (! isset($test['text'], $test['level'], $test['target'], $test['started_at'])) {
             return redirect()->route('typing.show')->with('status', 'That test had expired. Here is a new one.');
         }
 
         $seconds = now()->getTimestamp() - $test['started_at'];
-        $result = $codeBarkada->recordTypingResult($request->user(), $test['passage'], $data['typed'], $seconds);
-
-        if (! $result) {
-            return redirect()->route('typing.show')->with('status', 'That was too fast to be typed by hand. Please type the passage yourself.');
-        }
 
         return redirect()->route('typing.show')
-            ->with('status', "Done! {$result->wpm} WPM at {$result->accuracy}% accuracy in {$result->duration_seconds} seconds.");
+            ->with('status', $codeBarkada->finishTypingTest($request->user(), $test, $data['typed'], $seconds));
     }
 }

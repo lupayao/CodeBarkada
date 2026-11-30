@@ -162,4 +162,69 @@
             </div>
         </div>
     </div>
+
+    {{-- 5. Typing results --}}
+    <div class="card p-4 mt-4">
+        <h2 class="h5 mb-3">Typing results</h2>
+
+        @if ($typing['count'] === 0)
+            <p class="text-body-secondary mb-0">No typing tests yet.</p>
+        @else
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Best WPM</span>
+                    <span class="stat-value">{{ $typing['best']?->wpm ?? '–' }}</span>
+                    <span class="small text-body-secondary d-block">
+                        {{ $typing['best'] ? $typing['best']->accuracy.'% accuracy' : 'No test at '.$minAccuracy.'%+ accuracy yet' }}
+                    </span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Average (last 5)</span>
+                    <span class="stat-value">{{ $typing['averageWpm'] }}</span>
+                    <span class="small text-body-secondary d-block">WPM at {{ $typing['averageAccuracy'] }}% accuracy</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Level</span>
+                    <span class="stat-value">{{ $typing['level']['level'] }}</span>
+                    <span class="small text-body-secondary d-block">{{ $typing['level']['reached'] }} passed · {{ $typing['count'] }} tests</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Last test</span>
+                    <span class="d-block mt-2">{{ $typing['lastTestedAt']->format('M j, Y') }}</span>
+                    <span class="small text-body-secondary">{{ $typing['lastTestedAt']->diffForHumans() }}</span>
+                </div>
+            </div>
+
+            <h3 class="h6">Last {{ $typing['recent']->count() }} tests</h3>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Level</th>
+                            <th scope="col">Passage</th>
+                            <th scope="col" class="text-end">WPM</th>
+                            <th scope="col" class="text-end">Accuracy</th>
+                            <th scope="col" class="text-end">Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($typing['recent'] as $result)
+                            <tr>
+                                <td class="text-nowrap">{{ $result->created_at->format('M j, Y g:i A') }}</td>
+                                <td>
+                                    {{ $result->level ?: 'Practice' }}
+                                    @if ($result->passed) <span class="badge rounded-pill tone-good ms-1">Passed</span> @endif
+                                </td>
+                                <td class="font-monospace small">{{ $result->passage }}</td>
+                                <td class="text-end">{{ $result->wpm }}</td>
+                                <td class="text-end">{{ $result->accuracy }}%</td>
+                                <td class="text-end">{{ $result->duration_seconds }} s</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
 @endsection
