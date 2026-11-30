@@ -13,6 +13,9 @@ class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Birthday, sex and address: the welcome and profile forms need these too. */
+    private const PERSONAL = ['birthday' => '2011-06-15', 'sex' => 'female', 'address' => 'Purok 3, Brgy. Ampayon, Butuan City'];
+
     public function test_only_members_with_a_finished_setup_can_open_the_profile(): void
     {
         $this->get('/profile')->assertRedirect('/login');
@@ -27,14 +30,16 @@ class ProfileTest extends TestCase
     public function test_the_profile_shows_the_current_choices(): void
     {
         $member = User::factory()->create([
-            'name' => 'Ana Reyes', 'codename' => 'ByteBayani', 'track' => 'cpp', 'avatar' => 'bot-280',
+            'first_name' => 'Ana', 'last_name' => 'Reyes', 'codename' => 'ByteBayani', 'track' => 'cpp', 'avatar' => 'bot-280',
             'grade' => '9', 'section' => 'Ruby',
         ]);
 
         $this->actingAs($member)->get('/profile')
             ->assertOk()
-            ->assertSee('Ana Reyes')
-            ->assertSee('9-Ruby')
+            ->assertSee('Ana')
+            ->assertSee('Reyes')
+            ->assertSee('Grade 9')
+            ->assertSee('Ruby')
             ->assertSee('value="ByteBayani"', false)
             ->assertSee('id="track-cpp" value="cpp" required'."\n".'                           checked', false)
             ->assertSee('id="color-280" value="280" required'."\n".'                           checked', false);
@@ -48,12 +53,15 @@ class ProfileTest extends TestCase
             'codename' => 'NewName',
             'track' => 'cpp',
             'color' => 330,
-        ])->assertRedirect('/profile')->assertSessionHas('status', 'Profile saved.');
+            'address' => 'Brgy. Libertad, Butuan City',
+        ] + self::PERSONAL)->assertRedirect('/profile')->assertSessionHas('status', 'Profile saved.');
 
         $member->refresh();
         $this->assertSame('NewName', $member->codename);
         $this->assertSame('cpp', $member->track);
         $this->assertSame(330, $member->avatarColor());
+        $this->assertSame('Brgy. Libertad, Butuan City', $member->address);
+        $this->assertSame('2011-06-15', $member->birthday->format('Y-m-d'));
     }
 
     public function test_keeping_the_same_codename_is_allowed(): void
@@ -64,7 +72,7 @@ class ProfileTest extends TestCase
             'codename' => 'ByteBayani',
             'track' => 'py',
             'color' => 45,
-        ])->assertSessionHasNoErrors();
+        ] + self::PERSONAL)->assertSessionHasNoErrors();
     }
 
     public function test_a_codename_taken_by_someone_else_is_refused(): void
@@ -76,9 +84,18 @@ class ProfileTest extends TestCase
             'codename' => 'BYTEBAYANI',
             'track' => 'py',
             'color' => 45,
-        ])->assertSessionHasErrors('codename');
+        ] + self::PERSONAL)->assertSessionHasErrors('codename');
 
         $this->assertSame('Mine', $member->fresh()->codename);
+    }
+
+    public function test_the_profile_shows_the_age_from_the_birthday(): void
+    {
+        $this->travelTo('2026-11-30');
+        $member = User::factory()->create(['birthday' => '2012-12-01']);   // turns 14 tomorrow
+
+        $this->assertSame(13, $member->age());
+        $this->actingAs($member)->get('/profile')->assertSee('<dd class="col-7 mb-0">13</dd>', false);
     }
 
     public function test_members_see_the_member_menu_and_the_adviser_does_not(): void

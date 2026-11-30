@@ -13,6 +13,9 @@ class WelcomeTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Birthday, sex and address: the welcome and profile forms need these too. */
+    private const PERSONAL = ['birthday' => '2011-06-15', 'sex' => 'female', 'address' => 'Purok 3, Brgy. Ampayon, Butuan City'];
+
     /** A member who changed their password but hasn't done the welcome setup. */
     private function freshMember(): User
     {
@@ -49,12 +52,14 @@ class WelcomeTest extends TestCase
             'codename' => 'ByteBayani',
             'track' => 'cpp',
             'color' => 280,
-        ])->assertRedirect('/');
+        ] + self::PERSONAL)->assertRedirect('/');
 
         $member->refresh();
         $this->assertSame('ByteBayani', $member->codename);
         $this->assertSame('cpp', $member->track);
         $this->assertSame(280, $member->avatarColor());
+        $this->assertSame('female', $member->sex);
+        $this->assertSame('Purok 3, Brgy. Ampayon, Butuan City', $member->address);
 
         $this->get('/')->assertOk()->assertSee('ByteBayani');
     }
@@ -88,6 +93,35 @@ class WelcomeTest extends TestCase
             'track' => 'java',
             'color' => 999,
         ])->assertSessionHasErrors(['track', 'color']);
+    }
+
+    public function test_birthday_sex_and_address_are_required(): void
+    {
+        $this->actingAs($this->freshMember())->put('/welcome', [
+            'codename' => 'ByteBayani',
+            'track' => 'py',
+            'color' => 200,
+        ])->assertSessionHasErrors(['birthday', 'sex', 'address']);
+    }
+
+    public function test_a_future_birthday_or_unknown_sex_is_refused(): void
+    {
+        $this->actingAs($this->freshMember())->put('/welcome', [
+            'codename' => 'ByteBayani',
+            'track' => 'py',
+            'color' => 200,
+            'birthday' => now()->addDay()->toDateString(),
+            'sex' => 'other',
+        ] + self::PERSONAL)->assertSessionHasErrors(['birthday', 'sex']);
+    }
+
+    public function test_an_older_member_without_personal_details_is_sent_back_to_welcome(): void
+    {
+        // Finished the old setup (has a codename) before birthday, sex and address were added.
+        $member = User::factory()->create(['birthday' => null, 'sex' => null, 'address' => null]);
+
+        $this->actingAs($member)->get('/')->assertRedirect('/welcome');
+        $this->get('/welcome')->assertOk()->assertSee('value="'.$member->codename.'"', false);
     }
 
     public function test_a_member_must_change_the_default_password_before_welcome(): void

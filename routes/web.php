@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TypingController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                 Route::get('/', [HomeController::class, 'index'])->name('home');
                 Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
                 Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+                // Typing speed test
+                Route::get('/typing', [TypingController::class, 'show'])->name('typing.show');
+                Route::post('/typing', [TypingController::class, 'store'])->name('typing.store');
             });
         });
 
@@ -46,6 +51,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::post('/members', [MemberController::class, 'store'])->name('members.store');
             // {member} is the member's id number; Laravel looks up the User for us.
             Route::get('/members/{member}', [MemberController::class, 'show'])->name('members.show');
+            Route::put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
             Route::put('/members/{member}/password', [MemberController::class, 'resetPassword'])->name('members.password');
             Route::delete('/members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
         });

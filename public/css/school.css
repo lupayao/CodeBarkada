@@ -206,3 +206,12 @@ h1{font-weight:800}
 @keyframes bb-drift{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.boat-bot .bb-boat,.boat-bot .bb-eye,.boat-bot .bb-water{animation:none}}
 .navbar-brand .boat-bot{margin-top:-4px}
+
+/* 7. Typing test (resources/views/typing.blade.php + public/js/typing.js) */
+.typing-passage{font-family:var(--f-mono); font-size:1.1rem; line-height:1.8; background:var(--panel2);
+  color:var(--muted); border:1px solid var(--line); border-radius:.5rem; padding:1rem; margin-bottom:1rem; word-break:break-word}
+.typing-passage .ok{color:var(--good)}
+.typing-passage .bad{color:var(--bad); text-decoration:underline wavy}
+.typing-passage .cur{color:var(--text); border-bottom:2px solid var(--sun)}
+.typing-box{font-family:var(--f-mono)}
+.typing-timer{background:var(--panel2); color:var(--sun); font-family:var(--f-mono)}

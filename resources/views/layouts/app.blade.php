@@ -39,11 +39,15 @@
                                 </li>
                             </ul>
                         @else
-                            {{-- The member's menu (Typing, Modules, Leaderboard come later) --}}
+                            {{-- The member's menu (Modules, Leaderboard come later) --}}
                             <ul class="navbar-nav me-auto gap-1" aria-label="Member menu">
                                 <li class="nav-item">
                                     <a href="{{ route('home') }}" @class(['nav-link', 'active' => request()->routeIs('home')])
                                        @if (request()->routeIs('home')) aria-current="page" @endif>Home</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('typing.show') }}" @class(['nav-link', 'active' => request()->routeIs('typing.*')])
+                                       @if (request()->routeIs('typing.*')) aria-current="page" @endif>Typing</a>
                                 </li>
                                 <li class="nav-item">
                                     <a href="{{ route('profile.edit') }}" @class(['nav-link', 'active' => request()->routeIs('profile.*')])
@@ -84,5 +88,7 @@
 
     {{-- Bootstrap's JavaScript (menu on phones, and later pop-up dialogs) --}}
     <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}" defer></script>
+    {{-- A page can add its own script with @push('scripts') --}}
+    @stack('scripts')
 </body>
 </html>

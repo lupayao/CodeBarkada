@@ -14,12 +14,13 @@ class MemberController extends Controller
     /** The member list and the "Add members" form. */
     public function index(CodeBarkadaService $codeBarkada): View
     {
-        // Sorted by grade (as a number, so 7 comes before 10), then section, then name.
+        // Sorted by grade (as a number, so 7 comes before 10), then section, then last and first name.
         // Members without a grade go last.
         $members = User::where('role', User::ROLE_MEMBER)
             ->orderByRaw('grade IS NULL, CAST(grade AS UNSIGNED)')
             ->orderBy('section')
-            ->orderBy('name')
+            ->orderBy('last_name')
+            ->orderBy('first_name')
             ->get();
 
         return view('adviser.members', [
@@ -52,7 +53,20 @@ class MemberController extends Controller
             'member' => $member,
             'status' => $codeBarkada->memberStatus($member),
             'tracks' => $codeBarkada->tracks(),
+            'sexes' => $codeBarkada->sexes(),
+            'grades' => $codeBarkada->grades(),
         ]);
+    }
+
+    /** Save the member's details (name, grade, section, birthday, sex, address). */
+    public function update(Request $request, User $member, CodeBarkadaService $codeBarkada): RedirectResponse
+    {
+        abort_unless($codeBarkada->isManageable($member), 404);
+
+        $member->update($request->validate($codeBarkada->memberDetailsRules()));
+
+        return redirect()->route('adviser.members.show', $member)
+            ->with('status', "Details saved for {$member->fullName()}.");
     }
 
     /** Give the member a new default password. */
@@ -67,7 +81,7 @@ class MemberController extends Controller
         $codeBarkada->resetMemberPassword($member, $data['default_password']);
 
         return redirect()->route('adviser.members.index')
-            ->with('status', "Password reset for {$member->name}. They must change it when they next sign in.");
+            ->with('status', "Password reset for {$member->fullName()}. They must change it when they next sign in.");
     }
 
     /** Delete the member (only when the confirm box is ticked). */
@@ -84,6 +98,6 @@ class MemberController extends Controller
         $codeBarkada->deleteMember($member);
 
         return redirect()->route('adviser.members.index')
-            ->with('status', "{$member->name} was deleted.");
+            ->with('status', "{$member->fullName()} was deleted.");
     }
 }

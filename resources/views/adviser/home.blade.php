@@ -113,12 +113,12 @@
                                 <li class="d-flex align-items-center gap-3 py-2 border-bottom">
                                     <x-avatar :user="$row['member']" size="32" />
                                     <div class="flex-grow-1 min-w-0">
-                                        <div class="text-truncate">{{ $row['member']->name }}</div>
+                                        <div class="text-truncate">{{ $row['member']->fullName() }}</div>
                                         <div class="small text-body-secondary text-truncate">{{ $row['member']->email }}</div>
                                     </div>
                                     <span class="badge rounded-pill tone-{{ $row['status']['tone'] }} d-none d-sm-inline">{{ $row['status']['label'] }}</span>
                                     <a class="btn btn-outline-light btn-sm" href="{{ route('adviser.members.show', $row['member']) }}"
-                                       aria-label="Manage {{ $row['member']->name }}">Manage</a>
+                                       aria-label="Manage {{ $row['member']->fullName() }}">Manage</a>
                                 </li>
                             @endforeach
                         </ul>
@@ -137,7 +137,7 @@
                         @foreach ($stats['recent'] as $member)
                             <li class="d-flex align-items-center gap-3 py-2 border-bottom">
                                 <x-avatar :user="$member" size="32" />
-                                <span class="flex-grow-1 text-truncate">{{ $member->name }}</span>
+                                <span class="flex-grow-1 text-truncate">{{ $member->fullName() }}</span>
                                 <span class="small text-body-secondary">{{ $member->created_at->format('M j') }}</span>
                             </li>
                         @endforeach

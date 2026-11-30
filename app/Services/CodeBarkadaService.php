@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\TypingResult;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -82,15 +83,63 @@ class CodeBarkadaService
     }
 
     /**
-     * A member must finish the welcome setup (pick a codename) before using the hub.
+     * A member must finish the welcome setup before using the hub:
+     * a codename, plus their birthday, sex and address.
      */
     public function needsProfile(User $user): bool
     {
-        return $user->isMember() && blank($user->codename);
+        return $user->isMember()
+            && (blank($user->codename) || blank($user->birthday) || blank($user->sex) || blank($user->address));
     }
 
     /**
-     * Rules for the welcome form.
+     * School rule: the club is for Grades 7 to 10.
+     */
+    public function grades(): array
+    {
+        return ['7', '8', '9', '10'];
+    }
+
+    /**
+     * The choices for "sex" (saved value => label).
+     */
+    public function sexes(): array
+    {
+        return ['female' => 'Female', 'male' => 'Male'];
+    }
+
+    /**
+     * Rules for birthday, sex and address.
+     * $required: members must fill them in; the adviser may leave them empty.
+     */
+    public function personalRules(bool $required = true): array
+    {
+        $need = $required ? 'required' : 'nullable';
+
+        return [
+            // A real date in the past, and no older than 100 years.
+            'birthday' => [$need, 'date', 'before:today', 'after:'.now()->subYears(100)->toDateString()],
+            'sex' => [$need, Rule::in(array_keys($this->sexes()))],
+            'address' => [$need, 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * Rules for the details only the adviser can change (plus birthday, sex and address).
+     */
+    public function memberDetailsRules(): array
+    {
+        return [
+            'first_name' => ['required', 'string', 'max:50'],
+            'last_name' => ['required', 'string', 'max:50'],
+            'grade' => ['nullable', Rule::in($this->grades())],
+            'section' => ['nullable', 'string', 'max:50'],
+        ] + $this->personalRules(required: false);
+    }
+
+    /**
+     * Rules for the welcome and profile forms (codename, track, bot color,
+     * and the member's own birthday, sex and address).
      * The database compares codenames without caring about capital letters,
      * so "ByteBayani" and "bytebayani" count as the same codename.
      */
@@ -100,7 +149,7 @@ class CodeBarkadaService
             'codename' => ['required', 'string', 'min:3', 'max:18', Rule::unique('users', 'codename')->ignore($user->id)],
             'track' => ['required', Rule::in(array_keys($this->tracks()))],
             'color' => ['required', 'integer', Rule::in($this->botColors())],
-        ];
+        ] + $this->personalRules();
     }
 
     /**
@@ -113,7 +162,7 @@ class CodeBarkadaService
 
     /**
      * Read the adviser's pasted member list.
-     * One member per line: email, first name, grade, section
+     * One member per line: email, first name, last name, grade, section
      * (separated by commas, tabs or semicolons; only the email is required).
      *
      * Gives back three groups:
@@ -145,15 +194,16 @@ class CodeBarkadaService
                 continue;
             }
 
-            $grade = $parts[2] ?? '';
+            $grade = $parts[3] ?? '';
 
             $toAdd[$email] = [
                 'email' => $email,
                 // No first name given? Use the part before the @ (e.g. "ana").
-                'name' => ($parts[1] ?? '') !== '' ? $parts[1] : Str::before($email, '@'),
+                'first_name' => Str::limit(($parts[1] ?? '') !== '' ? $parts[1] : Str::before($email, '@'), 50, ''),
+                'last_name' => ($parts[2] ?? '') !== '' ? Str::limit($parts[2], 50, '') : null,
                 // Only Grades 7 to 10 are accepted; anything else is left empty.
-                'grade' => in_array($grade, ['7', '8', '9', '10'], true) ? $grade : null,
-                'section' => ($parts[3] ?? '') !== '' ? $parts[3] : null,
+                'grade' => in_array($grade, $this->grades(), true) ? $grade : null,
+                'section' => ($parts[4] ?? '') !== '' ? Str::limit($parts[4], 50, '') : null,
             ];
         }
 
@@ -236,7 +286,7 @@ class CodeBarkadaService
 
         // 3. Grades 7 to 10, then members without a grade.
         $grades = [];
-        foreach (['7', '8', '9', '10'] as $grade) {
+        foreach ($this->grades() as $grade) {
             $count = $members->where('grade', $grade)->count();
             $grades[] = ['label' => "Grade {$grade}", 'count' => $count, 'percent' => $percent($count, $total)];
         }
@@ -314,5 +364,84 @@ class CodeBarkadaService
         }
 
         return ['label' => 'Active', 'tone' => 'good'];
+    }
+
+    // ---------------------------------------------------------------------
+    // Typing test
+    // ---------------------------------------------------------------------
+
+    /** School rule: a typing speed above this is treated as pasted, not typed. */
+    public const MAX_WPM = 200;
+
+    /**
+     * The practice passages, with code-flavored text so members practice
+     * the symbols they use in contests. One line each (no Tab key needed).
+     */
+    public function typingPassages(): array
+    {
+        return [
+            'py-loop' => 'for i in range(n): total += a[i] # add every number in the list to the total',
+            'py-input' => 'n, k = map(int, input().split()) reads two numbers from one line of input.',
+            'py-dict' => 'count = {} then count[x] = count.get(x, 0) + 1 counts how often each x appears.',
+            'cpp-loop' => 'for (int i = 0; i < n; i++) { sum += a[i]; } adds up an array in C++.',
+            'cpp-io' => 'int n; cin >> n; cout << n * 2 << endl; reads a number and prints its double.',
+            'logic' => 'If every test case passes on your laptop, try the edge cases: 0, 1, and the biggest n.',
+        ];
+    }
+
+    /** Pick a random passage key for the next test. */
+    public function pickPassage(): string
+    {
+        return array_rand($this->typingPassages());
+    }
+
+    /**
+     * Score a typing test.
+     *  - Characters are compared one by one with the passage (capitals and spaces count).
+     *  - accuracy = correct characters ÷ characters typed (extra characters count as wrong).
+     *  - wpm = (correct characters ÷ 5) ÷ minutes, so mistakes lower the speed too.
+     */
+    public function typingScore(string $passage, string $typed, int $seconds): array
+    {
+        // Windows sends Enter as "\r\n"; treat line breaks as spaces, and ignore spaces at the very end.
+        $typed = rtrim(str_replace(["\r\n", "\n", "\r"], ' ', $typed));
+
+        $want = mb_str_split($passage);
+        $got = mb_str_split($typed);
+
+        $correct = 0;
+        foreach ($got as $i => $char) {
+            if (isset($want[$i]) && $want[$i] === $char) {
+                $correct++;
+            }
+        }
+
+        $seconds = max(1, $seconds);   // never divide by zero
+
+        return [
+            'wpm' => (int) round(($correct / 5) / ($seconds / 60)),
+            'accuracy' => count($got) === 0 ? 0 : (int) round($correct / count($got) * 100),
+            'seconds' => $seconds,
+        ];
+    }
+
+    /**
+     * Score a finished test and save it for the member.
+     * Returns null when the speed is impossible (the text was most likely pasted).
+     */
+    public function recordTypingResult(User $member, string $passageKey, string $typed, int $seconds): ?TypingResult
+    {
+        $score = $this->typingScore($this->typingPassages()[$passageKey], $typed, $seconds);
+
+        if ($score['wpm'] > self::MAX_WPM) {
+            return null;
+        }
+
+        return $member->typingResults()->create([
+            'passage' => $passageKey,
+            'wpm' => $score['wpm'],
+            'accuracy' => $score['accuracy'],
+            'duration_seconds' => min($score['seconds'], 65535),   // fits the database column
+        ]);
     }
 }

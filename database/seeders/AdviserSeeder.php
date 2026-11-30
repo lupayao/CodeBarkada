@@ -36,7 +36,8 @@ class AdviserSeeder extends Seeder
         $user = User::firstOrCreate(
             ['email' => Str::lower($adviser['email'])],
             [
-                'name' => $adviser['name'],
+                'first_name' => Str::beforeLast($adviser['name'], ' '),
+                'last_name' => Str::contains($adviser['name'], ' ') ? Str::afterLast($adviser['name'], ' ') : null,
                 'password' => $adviser['password'],
                 'role' => User::ROLE_ADVISER,
                 'must_change_password' => true,

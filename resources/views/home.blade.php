@@ -11,7 +11,8 @@
                 <p class="text-body-secondary mb-0">{{ $tagline }}</p>
             </div>
         </div>
-        <div class="mt-3">
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="btn btn-primary" href="{{ route('typing.show') }}">Take a typing test</a>
             <a class="btn btn-outline-light" href="{{ route('profile.edit') }}">Edit profile</a>
         </div>
     </div>

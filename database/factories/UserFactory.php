@@ -25,7 +25,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'first_name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
             // School rule: every account uses a @crc.pshs.edu.ph email.
             'email' => fake()->unique()->userName().'@crc.pshs.edu.ph',
             'role' => 'member',
@@ -34,6 +35,9 @@ class UserFactory extends Factory
             'codename' => fake()->unique()->bothify('Coder####'),
             'track' => 'py',
             'avatar' => 'bot-200',
+            'birthday' => fake()->dateTimeBetween('-17 years', '-12 years')->format('Y-m-d'),
+            'sex' => fake()->randomElement(['female', 'male']),
+            'address' => fake()->streetAddress().', '.fake()->city(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -41,7 +45,8 @@ class UserFactory extends Factory
     }
 
     /**
-     * A member who was just added: default password, no codename/track/avatar yet.
+     * A member who was just added: default password, no codename/track/avatar
+     * and no birthday/sex/address yet.
      */
     public function newMember(): static
     {
@@ -50,6 +55,9 @@ class UserFactory extends Factory
             'codename' => null,
             'track' => null,
             'avatar' => null,
+            'birthday' => null,
+            'sex' => null,
+            'address' => null,
         ]);
     }
 

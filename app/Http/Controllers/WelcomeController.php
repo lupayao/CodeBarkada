@@ -9,13 +9,14 @@ use Illuminate\View\View;
 
 class WelcomeController extends Controller
 {
-    /** Show the first-sign-in form: codename, track and avatar color. */
+    /** Show the first-sign-in form: codename, track, avatar color and personal details. */
     public function edit(Request $request, CodeBarkadaService $codeBarkada): View
     {
         return view('welcome', [
             'member' => $request->user(),
             'tracks' => $codeBarkada->tracks(),
             'colors' => $codeBarkada->botColors(),
+            'sexes' => $codeBarkada->sexes(),
         ]);
     }
 
@@ -29,6 +30,9 @@ class WelcomeController extends Controller
             'codename' => $data['codename'],
             'track' => $data['track'],
             'avatar' => $codeBarkada->botAvatar((int) $data['color']),
+            'birthday' => $data['birthday'],
+            'sex' => $data['sex'],
+            'address' => $data['address'],
         ]);
 
         return redirect()->route('home')

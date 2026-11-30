@@ -14,14 +14,23 @@
             <div class="card p-4">
                 <h2 class="h5 mb-3">My details</h2>
                 <dl class="row mb-0 small">
-                    <dt class="col-4 text-body-secondary fw-normal">Name</dt>
-                    <dd class="col-8">{{ $member->name }}</dd>
+                    <dt class="col-5 text-body-secondary fw-normal">First name</dt>
+                    <dd class="col-7">{{ $member->first_name }}</dd>
 
-                    <dt class="col-4 text-body-secondary fw-normal">Email</dt>
-                    <dd class="col-8 text-break">{{ $member->email }}</dd>
+                    <dt class="col-5 text-body-secondary fw-normal">Last name</dt>
+                    <dd class="col-7">{{ $member->last_name ?? '–' }}</dd>
 
-                    <dt class="col-4 text-body-secondary fw-normal">Grade</dt>
-                    <dd class="col-8 mb-0">{{ $member->grade ?? '–' }}{{ $member->section ? '-'.$member->section : '' }}</dd>
+                    <dt class="col-5 text-body-secondary fw-normal">Email</dt>
+                    <dd class="col-7 text-break">{{ $member->email }}</dd>
+
+                    <dt class="col-5 text-body-secondary fw-normal">Grade level</dt>
+                    <dd class="col-7">{{ $member->grade ? 'Grade '.$member->grade : '–' }}</dd>
+
+                    <dt class="col-5 text-body-secondary fw-normal">Section</dt>
+                    <dd class="col-7">{{ $member->section ?? '–' }}</dd>
+
+                    <dt class="col-5 text-body-secondary fw-normal">Age</dt>
+                    <dd class="col-7 mb-0">{{ $member->age() ?? '–' }}</dd>
                 </dl>
                 <p class="form-text mb-0 mt-3">Something wrong here? Ask the club adviser to fix it.</p>
             </div>
@@ -43,6 +52,13 @@
                 @method('PUT')
 
                 @include('partials.profile-fields')
+
+                {{-- Birthday, sex and address (only you and the adviser can see these) --}}
+                <div class="card p-4 mb-4">
+                    <h2 class="h4 mb-1">Personal details</h2>
+                    <p class="small text-body-secondary">Only you and the club adviser can see these.</p>
+                    @include('partials.personal-fields')
+                </div>
 
                 <button class="btn btn-primary" type="submit">Save changes</button>
             </form>

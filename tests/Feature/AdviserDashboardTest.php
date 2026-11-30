@@ -28,7 +28,7 @@ class AdviserDashboardTest extends TestCase
         User::factory()->create(['track' => 'py', 'grade' => '9']);
         User::factory()->create(['track' => 'cpp', 'grade' => '10']);
         User::factory()->newMember()->count(2)->create(['must_change_password' => false, 'grade' => '7']);
-        User::factory()->newMember()->create(['name' => 'Fresh Ana']);   // no grade
+        User::factory()->newMember()->create(['first_name' => 'Fresh', 'last_name' => 'Ana']);   // no grade
     }
 
     public function test_only_the_adviser_sees_the_dashboard(): void
@@ -76,8 +76,8 @@ class AdviserDashboardTest extends TestCase
 
     public function test_needs_attention_lists_only_unfinished_members_with_manage_links(): void
     {
-        $active = User::factory()->create(['name' => 'Done Dana']);
-        $fresh = User::factory()->newMember()->create(['name' => 'Fresh Ana']);
+        $active = User::factory()->create(['first_name' => 'Done', 'last_name' => 'Dana']);
+        $fresh = User::factory()->newMember()->create(['first_name' => 'Fresh', 'last_name' => 'Ana']);
 
         $stats = app(CodeBarkadaService::class)->dashboard(User::where('role', 'member')->get());
         $this->assertSame([$fresh->id], $stats['needsAttention']->pluck('member.id')->all());
@@ -90,14 +90,14 @@ class AdviserDashboardTest extends TestCase
     public function test_recently_added_shows_the_newest_five_first(): void
     {
         foreach (range(1, 7) as $day) {
-            User::factory()->create(['name' => "Member {$day}", 'created_at' => now()->subDays(10 - $day)]);
+            User::factory()->create(['first_name' => 'Member', 'last_name' => "{$day}", 'created_at' => now()->subDays(10 - $day)]);
         }
 
         $stats = app(CodeBarkadaService::class)->dashboard(User::where('role', 'member')->get());
 
         $this->assertSame(
             ['Member 7', 'Member 6', 'Member 5', 'Member 4', 'Member 3'],
-            $stats['recent']->pluck('name')->all()
+            $stats['recent']->map(fn (User $m) => $m->fullName())->all()
         );
     }
 

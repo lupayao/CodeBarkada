@@ -11,7 +11,7 @@
     <div class="card p-4 mb-4">
         <h2 class="h4">Add members</h2>
         <p class="small text-body-secondary">
-            One member per line: school email, then optionally first name, grade and section,
+            One member per line: school email, then optionally first name, last name, grade and section,
             separated by commas or tabs (you can paste straight from a spreadsheet).
         </p>
 
@@ -21,7 +21,7 @@
             <div class="mb-3">
                 <label class="form-label" for="members">Member list</label>
                 <textarea id="members" name="members" rows="6" spellcheck="false" required
-                          placeholder="ana{{ $emailDomain }}, Ana, 9, Ruby"
+                          placeholder="ana{{ $emailDomain }}, Ana, Reyes, 9, Ruby"
                           @class(['form-control', 'font-monospace', 'is-invalid' => $errors->has('members')])>{{ old('members') }}</textarea>
                 @error('members')
                     <div class="invalid-feedback">{{ $message }}</div>
@@ -72,7 +72,7 @@
                                         {{ $member->codename ?? '–' }}
                                     </span>
                                 </td>
-                                <td>{{ $member->name }}</td>
+                                <td>{{ $member->fullName() }}</td>
                                 <td>{{ $member->email }}</td>
                                 <td>{{ $member->grade ?? '–' }}{{ $member->section ? '-'.$member->section : '' }}</td>
                                 <td>{{ $tracks[$member->track]['name'] ?? '–' }}</td>
@@ -81,7 +81,7 @@
                                 </td>
                                 <td class="text-end">
                                     <a class="btn btn-outline-light btn-sm" href="{{ route('adviser.members.show', $member) }}"
-                                       aria-label="Manage {{ $member->name }}">Manage</a>
+                                       aria-label="Manage {{ $member->fullName() }}">Manage</a>
                                 </td>
                             </tr>
                         @endforeach

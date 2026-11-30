@@ -16,10 +16,11 @@ class ProfileController extends Controller
             'member' => $request->user(),
             'tracks' => $codeBarkada->tracks(),
             'colors' => $codeBarkada->botColors(),
+            'sexes' => $codeBarkada->sexes(),
         ]);
     }
 
-    /** Save a new codename, track or bot color (same rules as the welcome page). */
+    /** Save a new codename, track, bot color or personal details (same rules as the welcome page). */
     public function update(Request $request, CodeBarkadaService $codeBarkada): RedirectResponse
     {
         $user = $request->user();
@@ -29,6 +30,9 @@ class ProfileController extends Controller
             'codename' => $data['codename'],
             'track' => $data['track'],
             'avatar' => $codeBarkada->botAvatar((int) $data['color']),
+            'birthday' => $data['birthday'],
+            'sex' => $data['sex'],
+            'address' => $data['address'],
         ]);
 
         return redirect()->route('profile.edit')->with('status', 'Profile saved.');
