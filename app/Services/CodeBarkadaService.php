@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\TypingResult;
 use App\Models\User;
+use App\Models\UserBadge;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -614,11 +615,27 @@ class CodeBarkadaService
     }
 
     /**
-     * Score a finished level test, save it, and give back the message for the member.
+     * Accuracy from the keys pressed while typing: correct keys ÷ all keys, rounded down.
+     * Mistakes fixed with Backspace still count, so a test that ends 100% correct can still be 96%.
+     * The numbers come from typing.js. Null when they're missing or impossible (then the
+     * final text decides the accuracy, as before). Faking them can only lower your own score.
+     */
+    public function keystrokeAccuracy(?int $keystrokes, ?int $mistakes, int $passageLength): ?int
+    {
+        if ($keystrokes === null || $mistakes === null || $keystrokes < $passageLength || $mistakes > $keystrokes) {
+            return null;
+        }
+
+        return (int) floor(($keystrokes - $mistakes) / $keystrokes * 100);
+    }
+
+    /**
+     * Score a finished level test, save it, check for new badges, and give back the message for the member.
      * $test is what TypingController kept in the session: text, level, target, started_at.
+     * $keystrokes / $mistakes: keys pressed and wrong keys pressed, counted by typing.js (null without JavaScript).
      * Nothing is saved when the passage wasn't finished or the speed is impossible.
      */
-    public function finishTypingTest(User $member, array $test, string $typed, int $seconds): string
+    public function finishTypingTest(User $member, array $test, string $typed, int $seconds, ?int $keystrokes = null, ?int $mistakes = null): string
     {
         $score = $this->typingScore($test['text'], $typed, $seconds);
 
@@ -629,25 +646,38 @@ class CodeBarkadaService
             return 'That was too fast to be typed by hand. Please type the passage yourself.';
         }
 
+        // The lower of the two accuracies counts: mistakes left in the text, or wrong keys pressed on the way.
+        $keyAccuracy = $this->keystrokeAccuracy($keystrokes, $mistakes, $score['length']);
+        $accuracy = $keyAccuracy === null ? $score['accuracy'] : min($score['accuracy'], $keyAccuracy);
+
         $target = $test['target'];
-        $passed = $score['wpm'] >= $target['wpm'] && $score['accuracy'] >= $target['accuracy'];
+        $passed = $score['wpm'] >= $target['wpm'] && $accuracy >= $target['accuracy'];
 
         $member->typingResults()->create([
             'passage' => $this->stageForLevel($test['level']),
             'level' => $test['level'],
             'wpm' => $score['wpm'],
-            'accuracy' => $score['accuracy'],
+            'accuracy' => $accuracy,
+            'mistakes' => $keyAccuracy === null ? null : $mistakes,
             'duration_seconds' => min($score['seconds'], 65535),   // fits the database column
             'target_wpm' => $target['wpm'],
             'target_accuracy' => $target['accuracy'],
             'passed' => $passed,
         ]);
 
-        $got = "{$score['wpm']} WPM at {$score['accuracy']}% accuracy";
-
-        return $passed
+        $got = "{$score['wpm']} WPM at {$accuracy}% accuracy";
+        $message = $passed
             ? "Level {$test['level']} passed with {$got}! Level ".($test['level'] + 1).' unlocked.'
             : "Not yet: Level {$test['level']} needs {$target['wpm']} WPM at {$target['accuracy']}% accuracy. You got {$got}. Try again!";
+
+        // New badges? Add them to the message.
+        $newBadges = $this->syncBadges($member);
+        if ($newBadges->isNotEmpty()) {
+            $message .= ' 🏅 New '.($newBadges->count() === 1 ? 'badge' : 'badges').': '
+                .$newBadges->map(fn (array $badge) => $badge['fullName'])->implode(', ').'!';
+        }
+
+        return $message;
     }
 
     // ---------------------------------------------------------------------
@@ -810,6 +840,7 @@ class CodeBarkadaService
                 'best' => $this->bestTypingResult($m->typingResults),
                 'level' => (int) $m->typingResults->where('passed', true)->max('level'),
             ])
+            ->map(fn (array $row) => $row + ['title' => $this->speedTitle($row['best']?->wpm)])
             ->filter(fn (array $row) => $row['best'] !== null)
             ->sortBy([
                 fn ($a, $b) => $b['level'] <=> $a['level'],
@@ -843,5 +874,281 @@ class CodeBarkadaService
             'averageBestWpm' => $ranked->isEmpty() ? null : (int) round($ranked->avg(fn (array $row) => $row['best']->wpm)),
             'top' => $ranked->take(5),
         ];
+    }
+
+    // ---------------------------------------------------------------------
+    // Badges
+    // ---------------------------------------------------------------------
+
+    /**
+     * Speed ranks: best WPM (at 85%+ accuracy) => [Filipino name, English name].
+     * After Bagyo, a new star every 10 WPM: Bagyo ★2 at 130, ★3 at 140, … with no end.
+     */
+    private const SPEED_RANKS = [
+        15 => ['Sagwan', 'Paddle'],
+        25 => ['Bangkero', 'Boatman'],
+        35 => ['Mandaragat', 'Sailor'],
+        45 => ['Timonel', 'Helmsman'],
+        55 => ['Manlalayag', 'Navigator'],
+        70 => ['Kapitan', 'Captain'],
+        85 => ['Datu ng Dagat', 'Chief of the Sea'],
+        100 => ['Habagat', 'Monsoon Wind'],
+        120 => ['Bagyo', 'Typhoon'],
+    ];
+
+    /** School rule: accuracy needed for a test to count in a "Malinis na Layag" streak. */
+    public const STREAK_ACCURACY = 95;
+
+    /**
+     * The badge families, in the order they're shown. "tone" picks the medal color in school.css.
+     */
+    public function badgeFamilies(): array
+    {
+        return [
+            'speed' => ['name' => 'Speed', 'tone' => 'sun'],
+            'level' => ['name' => 'Levels', 'tone' => 'sky'],
+            'accuracy' => ['name' => 'Accuracy', 'tone' => 'good'],
+            'improvement' => ['name' => 'Improvement', 'tone' => 'coral'],
+            'practice' => ['name' => 'Practice', 'tone' => 'red'],
+        ];
+    }
+
+    /**
+     * Thresholds that never end: the listed ones first, then one every $step after the last.
+     * Gives back every threshold up to $value, e.g. tiers([50, 100, 250, 500], 500, 1200) = 50, 100, 250, 500, 1000.
+     */
+    private function tiers(array $start, int $step, int $value): array
+    {
+        $reached = array_values(array_filter($start, fn (int $t) => $t <= $value));
+        for ($t = end($start) + $step; $t <= $value; $t += $step) {
+            $reached[] = $t;
+        }
+
+        return $reached;
+    }
+
+    /** The first threshold above $value, using the same never-ending list as tiers(). */
+    private function nextTier(array $start, int $step, int $value): int
+    {
+        foreach ($start as $t) {
+            if ($t > $value) {
+                return $t;
+            }
+        }
+
+        return end($start) + $step * (intdiv($value - end($start), $step) + 1);
+    }
+
+    /**
+     * The numbers the badge rules look at, worked out from all of a member's tests.
+     *
+     * @param  Collection<int, TypingResult>  $results
+     */
+    public function badgeStats(Collection $results): array
+    {
+        $inOrder = $results->sortBy([['created_at', 'asc'], ['id', 'asc']])->values();
+        $best = $this->bestTypingResult($results)?->wpm ?? 0;
+        $first = $inOrder->first()?->wpm;
+
+        // The longest run of tests in a row at 95%+ accuracy.
+        $streak = 0;
+        $run = 0;
+        foreach ($inOrder as $result) {
+            $run = $result->accuracy >= self::STREAK_ACCURACY ? $run + 1 : 0;
+            $streak = max($streak, $run);
+        }
+
+        // "No mistakes" needs the mistake count, which older tests don't have.
+        $perfect = $results->filter(fn (TypingResult $r) => $r->mistakes === 0);
+
+        return [
+            'bestWpm' => $best,
+            'reached' => (int) $results->where('passed', true)->max('level'),
+            'perfect' => $perfect->count(),
+            'perfectCode' => $perfect->contains(fn (TypingResult $r) => $r->level >= 26),
+            'streak' => $streak,
+            'gain' => $first === null ? 0 : max(0, $best - $first),
+            'weeks' => $results->map(fn (TypingResult $r) => $r->created_at->format('o-W'))->unique()->count(),
+            'tests' => $results->count(),
+        ];
+    }
+
+    /** Every badge key the member has earned with these numbers (see badgeInfo for what each key means). */
+    public function earnedBadgeKeys(array $stats): array
+    {
+        // Speed ranks, then a Bagyo star every 10 WPM.
+        $keys = $this->speedKeys($stats['bestWpm']);
+
+        // Levels: clear each of the first 5 stages, then a Parola every 25 levels from 50.
+        foreach (array_slice(array_keys($this->typingStages()), 0, 5) as $i => $stage) {
+            if ($stats['reached'] >= ($i + 1) * self::LEVELS_PER_STAGE) {
+                $keys[] = "stage-{$stage}";
+            }
+        }
+        for ($level = 50; $level <= $stats['reached']; $level += 25) {
+            $keys[] = "parola-{$level}";
+        }
+
+        // Accuracy
+        foreach ($this->tiers([1, 10, 25, 50, 100], 50, $stats['perfect']) as $n) {
+            $keys[] = "perfect-{$n}";
+        }
+        foreach ($this->tiers([5, 10, 25, 50], 25, $stats['streak']) as $n) {
+            $keys[] = "streak-{$n}";
+        }
+        if ($stats['perfectCode']) {
+            $keys[] = 'asintado';
+        }
+
+        // Improvement: every +10 WPM over your first test.
+        for ($gain = 10; $gain <= $stats['gain']; $gain += 10) {
+            $keys[] = "improve-{$gain}";
+        }
+
+        // Practice
+        foreach ($this->tiers([4], 4, $stats['weeks']) as $n) {
+            $keys[] = "weeks-{$n}";
+        }
+        foreach ($this->tiers([50, 100, 250, 500], 500, $stats['tests']) as $n) {
+            $keys[] = "tests-{$n}";
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Everything a page needs to show one badge, from its key (e.g. "speed-45").
+     * fullName is both names together, e.g. "Timonel (Helmsman)".
+     */
+    public function badgeInfo(string $key): array
+    {
+        [$kind, $n] = array_pad(explode('-', $key, 2), 2, null);
+        $num = is_numeric($n) ? (int) $n : 0;
+
+        [$family, $name, $english, $detail] = match ($kind) {
+            'speed' => isset(self::SPEED_RANKS[$num])
+                ? ['speed', ...self::SPEED_RANKS[$num], "{$num} WPM"]
+                : ['speed', 'Bagyo ★'.(intdiv($num - 120, 10) + 1), 'Typhoon ★'.(intdiv($num - 120, 10) + 1), "{$num} WPM"],
+            'stage' => ['level', ...[
+                'words' => ['Salita', 'Words'],
+                'punctuation' => ['Bantas', 'Punctuation'],
+                'numbers' => ['Bilang', 'Numbers'],
+                'keywords' => ['Susing Salita', 'Keywords'],
+                'symbols' => ['Simbolo', 'Symbols'],
+            ][$n], 'Cleared levels '.($this->typingStages()[$n]['levels'] ?? '')],
+            'parola' => ['level', 'Parola', 'Lighthouse', "Passed level {$num}"],
+            'perfect' => ['accuracy', 'Tumpak', 'Spot On', $num === 1 ? 'A test with no mistakes' : "{$num} tests with no mistakes"],
+            'streak' => ['accuracy', 'Malinis na Layag', 'Clean Voyage', "{$num} tests in a row at ".self::STREAK_ACCURACY.'%+ accuracy'],
+            'asintado' => ['accuracy', 'Asintado', 'Sharpshooter', 'No mistakes on a Code stage test (level 26+)'],
+            'improve' => ['improvement', 'Hangin sa Layag', 'Wind in the Sails', "+{$num} WPM faster than your first test"],
+            'weeks' => ['practice', 'Tripulante ng Miyerkules', 'Wednesday Crew', "Practiced in {$num} different weeks"],
+            'tests' => ['practice', 'Mahabang Paglalakbay', 'Long Voyage', "{$num} typing tests finished"],
+        };
+
+        return [
+            'key' => $key,
+            'family' => $family,
+            'tone' => $this->badgeFamilies()[$family]['tone'],
+            'name' => $name,
+            'english' => $english,
+            'fullName' => "{$name} ({$english})",
+            'detail' => $detail,
+        ];
+    }
+
+    /** The speed badges for a best WPM, slowest first: speed-15, speed-25, … then speed-130, speed-140, … */
+    private function speedKeys(int $bestWpm): array
+    {
+        $keys = [];
+        foreach (array_keys(self::SPEED_RANKS) as $wpm) {
+            if ($bestWpm >= $wpm) {
+                $keys[] = "speed-{$wpm}";
+            }
+        }
+        for ($wpm = 130; $wpm <= $bestWpm; $wpm += 10) {
+            $keys[] = "speed-{$wpm}";
+        }
+
+        return $keys;
+    }
+
+    /** The speed title for a best WPM: the highest speed rank, e.g. "Timonel (Helmsman)". Null below 15 WPM. */
+    public function speedTitle(?int $bestWpm): ?string
+    {
+        $keys = $this->speedKeys((int) $bestWpm);
+
+        return $keys ? $this->badgeInfo(end($keys))['fullName'] : null;
+    }
+
+    /**
+     * Save any badges the member has earned but doesn't have yet. Badges are never taken away.
+     * Gives back the new ones (badgeInfo arrays), so the page can say "New badge!".
+     */
+    public function syncBadges(User $member): Collection
+    {
+        $earned = $this->earnedBadgeKeys($this->badgeStats($member->typingResults()->get()));
+        $new = array_values(array_diff($earned, $member->badges()->pluck('badge')->all()));
+
+        foreach ($new as $key) {
+            $member->badges()->create(['badge' => $key, 'earned_at' => now()]);
+        }
+
+        return collect($new)->map(fn (string $key) => $this->badgeInfo($key));
+    }
+
+    /**
+     * The member's badge shelf: earned badges (by family, oldest first) and the next goal in each family.
+     * Call syncBadges() first so the shelf is up to date.
+     */
+    public function badgeShelf(User $member): array
+    {
+        $families = array_keys($this->badgeFamilies());
+        $stats = $this->badgeStats($member->typingResults()->get());
+
+        $earned = $member->badges()->orderBy('earned_at')->orderBy('id')->get()
+            ->map(fn (UserBadge $b) => $this->badgeInfo($b->badge) + ['earnedAt' => $b->earned_at])
+            ->sortBy(fn (array $b) => array_search($b['family'], $families, true), SORT_REGULAR)
+            ->values();
+
+        // The next goal in each family: [badge key, where you are, where you need to be, unit].
+        $stageGoal = intdiv($stats['reached'], self::LEVELS_PER_STAGE) * self::LEVELS_PER_STAGE + self::LEVELS_PER_STAGE;
+        $nextSpeed = collect(array_keys(self::SPEED_RANKS))->first(fn (int $w) => $w > $stats['bestWpm'])
+            ?? 130 + 10 * intdiv(max(0, $stats['bestWpm'] - 120), 10);
+        $goals = [
+            ['speed-'.$nextSpeed, $stats['bestWpm'], $nextSpeed, 'WPM'],
+            $stats['reached'] < 25
+                ? ['stage-'.$this->stageForLevel($stageGoal), $stats['reached'], $stageGoal, 'levels']
+                : ['parola-'.$this->nextTier([50], 25, $stats['reached']), $stats['reached'], $this->nextTier([50], 25, $stats['reached']), 'levels'],
+            ['perfect-'.($p = $this->nextTier([1, 10, 25, 50, 100], 50, $stats['perfect'])), $stats['perfect'], $p, 'perfect tests'],
+            ['improve-'.($g = 10 * (intdiv($stats['gain'], 10) + 1)), $stats['gain'], $g, 'WPM faster'],
+            ['weeks-'.($w = $this->nextTier([4], 4, $stats['weeks'])), $stats['weeks'], $w, 'weeks'],
+        ];
+
+        $next = array_map(fn (array $goal) => $this->badgeInfo($goal[0]) + [
+            'current' => $goal[1],
+            'goal' => $goal[2],
+            'unit' => $goal[3],
+            'percent' => (int) min(100, round($goal[1] / $goal[2] * 100)),
+        ], $goals);
+
+        return [
+            'earned' => $earned,
+            'next' => $next,
+            'title' => $this->speedTitle($stats['bestWpm']),
+        ];
+    }
+
+    /**
+     * Badges earned by any member in the last 7 days, newest first, for the adviser dashboard.
+     */
+    public function recentBadges(int $limit = 10): Collection
+    {
+        return UserBadge::with('user')
+            ->where('earned_at', '>=', now()->subDays(7))
+            ->orderByDesc('earned_at')
+            ->orderByDesc('id')
+            ->take($limit)
+            ->get()
+            ->map(fn (UserBadge $b) => ['member' => $b->user, 'badge' => $this->badgeInfo($b->badge), 'earnedAt' => $b->earned_at]);
     }
 }

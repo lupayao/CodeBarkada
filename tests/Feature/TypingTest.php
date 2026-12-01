@@ -235,6 +235,42 @@ class TypingTest extends TestCase
         $this->get('/typing')->assertSee('Level 1');
     }
 
+    public function test_wrong_keys_fixed_with_backspace_still_lower_accuracy(): void
+    {
+        // 100 keys pressed, 4 of them wrong: 96%, rounded down.
+        $this->assertSame(96, $this->service()->keystrokeAccuracy(100, 4, 90));
+        $this->assertSame(99, $this->service()->keystrokeAccuracy(320, 1, 320));   // rounded down, never up to 100
+        // Missing or impossible numbers are ignored.
+        $this->assertNull($this->service()->keystrokeAccuracy(null, null, 90));
+        $this->assertNull($this->service()->keystrokeAccuracy(50, 0, 90));   // fewer keys than the passage has letters
+        $this->assertNull($this->service()->keystrokeAccuracy(100, 101, 90));
+
+        $member = User::factory()->create();
+        $test = $this->startTest($member);
+        $length = mb_strlen($test['text']);
+
+        // The text ends 100% correct, but 10 wrong keys were pressed (and fixed) on the way.
+        $this->travel(10)->seconds();
+        $this->post('/typing', ['typed' => $test['text'], 'keystrokes' => $length + 10, 'mistakes' => 10]);
+
+        $result = $member->typingResults()->sole();
+        $this->assertSame(10, $result->mistakes);
+        $this->assertSame((int) floor($length / ($length + 10) * 100), $result->accuracy);
+    }
+
+    public function test_without_javascript_the_final_text_decides_accuracy(): void
+    {
+        $member = User::factory()->create();
+        $test = $this->startTest($member);
+
+        $this->travel(10)->seconds();
+        $this->post('/typing', ['typed' => $test['text'], 'keystrokes' => '', 'mistakes' => '']);
+
+        $result = $member->typingResults()->sole();
+        $this->assertNull($result->mistakes);
+        $this->assertSame(100, $result->accuracy);
+    }
+
     public function test_a_half_typed_passage_is_not_saved(): void
     {
         $member = User::factory()->create();

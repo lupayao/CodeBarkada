@@ -85,6 +85,12 @@ class User extends Authenticatable
         return $this->birthday?->age;
     }
 
+    /** All badges this member has earned. */
+    public function badges(): HasMany
+    {
+        return $this->hasMany(UserBadge::class);
+    }
+
     /** The name to show on pages: the codename if chosen, otherwise the real name. */
     public function displayName(): string
     {

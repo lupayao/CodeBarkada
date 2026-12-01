@@ -68,10 +68,15 @@
                                 <td>
                                     <span class="d-flex align-items-center gap-2">
                                         <x-avatar :user="$row['member']" size="28" />
-                                        {{ $row['member']->codename }}
-                                        @if ($row['member']->is(auth()->user()))
-                                            <span class="badge rounded-pill tone-sun">You</span>
-                                        @endif
+                                        <span>
+                                            {{ $row['member']->codename }}
+                                            @if ($row['member']->is(auth()->user()))
+                                                <span class="badge rounded-pill tone-sun">You</span>
+                                            @endif
+                                            @if ($row['title'])
+                                                <span class="d-block small text-body-secondary">{{ $row['title'] }}</span>
+                                            @endif
+                                        </span>
                                     </span>
                                 </td>
                                 <td>{{ $row['member']->grade ?? '–' }}</td>

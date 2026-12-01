@@ -136,8 +136,29 @@
             </div>
         </div>
 
+        {{-- 6. New badges this week: to cheer members on at the Wednesday meeting --}}
+        <div class="card p-4 mb-4">
+            <h2 class="h5 mb-3">New badges this week</h2>
+            @if ($recentBadges->isEmpty())
+                <p class="text-body-secondary small mb-0">No new badges in the last 7 days.</p>
+            @else
+                <ul class="list-unstyled row g-3 mb-0">
+                    @foreach ($recentBadges as $row)
+                        <li class="col-md-6 d-flex align-items-center gap-3">
+                            <x-medal :badge="$row['badge']" size="40" />
+                            <span class="min-w-0">
+                                <a class="d-block text-truncate" href="{{ route('adviser.members.show', $row['member']) }}">{{ $row['member']->fullName() }}</a>
+                                <span class="small">{{ $row['badge']['fullName'] }}</span>
+                                <span class="small text-body-secondary">· {{ $row['earnedAt']->format('D, M j') }}</span>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+
         <div class="row g-4">
-            {{-- 6. Needs attention --}}
+            {{-- 7. Needs attention --}}
             <div class="col-lg-7">
                 <div class="card p-4 h-100">
                     <h2 class="h5 mb-3">Needs attention ({{ $stats['needsAttentionCount'] }})</h2>
@@ -166,7 +187,7 @@
                 </div>
             </div>
 
-            {{-- 7. Recently added --}}
+            {{-- 8. Recently added --}}
             <div class="col-lg-5">
                 <div class="card p-4 h-100">
                     <h2 class="h5 mb-3">Recently added</h2>

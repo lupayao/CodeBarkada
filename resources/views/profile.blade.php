@@ -64,4 +64,9 @@
             </form>
         </div>
     </div>
+
+    {{-- 4. Badges --}}
+    <div class="mt-4">
+        @include('partials.badge-shelf')
+    </div>
 @endsection

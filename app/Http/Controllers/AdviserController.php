@@ -18,6 +18,7 @@ class AdviserController extends Controller
         return view('adviser.home', [
             'adviser' => $request->user(),
             'stats' => $codeBarkada->dashboard($members),
+            'recentBadges' => $codeBarkada->recentBadges(),
         ]);
     }
 }

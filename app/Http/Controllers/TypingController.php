@@ -65,7 +65,12 @@ class TypingController extends Controller
     public function store(Request $request, CodeBarkadaService $codeBarkada): RedirectResponse
     {
         $data = $request->validate(
-            ['typed' => ['required', 'string', 'max:2000']],
+            [
+                'typed' => ['required', 'string', 'max:2000'],
+                // Counted by typing.js while typing; empty when JavaScript is off.
+                'keystrokes' => ['nullable', 'integer', 'min:0', 'max:20000'],
+                'mistakes' => ['nullable', 'integer', 'min:0', 'max:20000'],
+            ],
             ['typed.required' => 'Type the passage before you submit.'],
         );
 
@@ -79,6 +84,10 @@ class TypingController extends Controller
         $seconds = now()->getTimestamp() - $test['started_at'];
 
         return redirect()->route('typing.show')
-            ->with('status', $codeBarkada->finishTypingTest($request->user(), $test, $data['typed'], $seconds));
+            ->with('status', $codeBarkada->finishTypingTest(
+                $request->user(), $test, $data['typed'], $seconds,
+                isset($data['keystrokes']) ? (int) $data['keystrokes'] : null,
+                isset($data['mistakes']) ? (int) $data['mistakes'] : null,
+            ));
     }
 }

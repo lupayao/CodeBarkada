@@ -227,4 +227,9 @@
             </div>
         @endif
     </div>
+
+    {{-- 6. Badges --}}
+    <div class="mt-4">
+        @include('partials.badge-shelf')
+    </div>
 @endsection

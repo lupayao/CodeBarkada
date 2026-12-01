@@ -47,14 +47,17 @@
 
                 <form method="POST" action="{{ route('typing.store') }}" novalidate>
                     @csrf
+                    {{-- Keys pressed and wrong keys pressed, counted by typing.js (stay empty without JavaScript) --}}
+                    <input type="hidden" name="keystrokes" id="keystrokes" value="">
+                    <input type="hidden" name="mistakes" id="mistakes" value="">
                     <label class="form-label" for="typed">Your typing</label>
                     <textarea id="typed" name="typed" rows="4" maxlength="2000" required aria-describedby="typed-help"
                               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                               @class(['form-control', 'typing-box', 'is-invalid' => $errors->has('typed')])></textarea>
                     @error('typed') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     <div class="form-text" id="typed-help">
-                        It submits by itself as soon as every character is correct, so fix mistakes with Backspace.
-                        You can also press Submit to finish with mistakes. Pasting is not allowed.
+                        It submits by itself as soon as every character is correct. Every wrong key you press
+                        lowers your accuracy, even if you fix it with Backspace, so aim for clean typing. Pasting is not allowed.
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 mt-3">

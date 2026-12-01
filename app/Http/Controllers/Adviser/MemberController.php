@@ -53,10 +53,12 @@ class MemberController extends Controller
         abort_unless($codeBarkada->isManageable($member), 404);
 
         $member->load('typingResults');
+        $codeBarkada->syncBadges($member);
 
         return view('adviser.member', [
             'member' => $member,
             'typing' => $codeBarkada->typingSummary($member->typingResults),
+            'shelf' => $codeBarkada->badgeShelf($member),
             'minAccuracy' => CodeBarkadaService::MIN_RANKED_ACCURACY,
             'status' => $codeBarkada->memberStatus($member),
             'tracks' => $codeBarkada->tracks(),

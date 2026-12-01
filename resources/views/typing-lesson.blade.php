@@ -126,7 +126,11 @@
                     <li><b>Don't look at the keys.</b> It feels slow at first, but it's the only way to get really fast.</li>
                     <li><b>Use the right finger</b> even when another one feels easier.</li>
                     <li><b>Practice a little, often.</b> 10 minutes a day beats one hour once a week.</li>
-                    <li>In the typing test, the passage <b>submits by itself</b> once every character is typed correctly. Fix mistakes with <kbd>Backspace</kbd>.</li>
+                    <li>
+                        In the typing test, the passage <b>submits by itself</b> once every character is typed correctly.
+                        Fix mistakes with <kbd>Backspace</kbd>, but <b>every wrong key still lowers your accuracy</b>,
+                        and accuracy earns badges like <b>Tumpak (Spot On)</b>.
+                    </li>
                 </ul>
             </section>
 

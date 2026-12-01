@@ -27,7 +27,26 @@
     box.addEventListener('input', paint);
     paint();
 
-    // 2b. Once every character is correct, lock the box and submit by itself.
+    // 2b. Count every key that adds a character, and every wrong one, even if it is fixed later
+    //     with Backspace. The server uses these for accuracy. (Deleting doesn't count as a key.)
+    var keystrokesField = document.getElementById('keystrokes');
+    var mistakesField = document.getElementById('mistakes');
+    var keystrokes = 0;
+    var mistakes = 0;
+    box.addEventListener('input', function (event) {
+        if (!event.inputType || event.inputType.indexOf('insert') !== 0) return;
+        var typed = box.value.replace(/\r?\n/g, ' ');
+        var end = box.selectionStart;   // the cursor sits just after what was added
+        var added = event.data ? event.data.length : 1;
+        for (var p = Math.max(0, end - added); p < end; p++) {
+            keystrokes++;
+            if (typed[p] !== text[p]) mistakes++;
+        }
+        if (keystrokesField) keystrokesField.value = keystrokes;
+        if (mistakesField) mistakesField.value = mistakes;
+    });
+
+    // 2c. Once every character is correct, lock the box and submit by itself.
     //     (With mistakes, the member can still press Submit.)
     var form = box.form;
     var sent = false;
