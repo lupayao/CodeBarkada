@@ -1,0 +1,186 @@
+# CodeBarkada Hub Roadmap
+
+The plan from the first sign-in page to **coding exercises built around the competitions our members join**.
+Last updated: December 1, 2026.
+
+**How we work** (from CLAUDE.md): every step starts with a short plan and waits for an OK, is built in small pieces,
+comes with tests (`php artisan test`), is checked at phone width (about 390px), and is committed before the next step starts.
+Anything that needs installing (`composer require`, a code runner, …) is asked about first.
+
+---
+
+## 1. The goal
+
+CodeBarkada is the coding club's training hub. It builds a **skill profile** for every member from two things:
+
+1. **Typing speed and accuracy**, especially on code symbols, which saves minutes in a timed contest.
+2. **Logic and coding**: computational thinking, reading code, and solving programming problems.
+
+The final stage is **coding exercises** that look and feel like real contest problems, so members arrive at
+contests already used to the format.
+
+---
+
+## 2. The competitions we're preparing for
+
+The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each, and what that means for the hub:
+
+| Competition | What we know | What the hub must train |
+|---|---|---|
+| **NOI.PH** (National Olympiad in Informatics – Philippines) | Official rules: the Eliminations allow at least **C++, Java and Python 3**; the **Final allows only C++ and Python 3**. Tasks follow the **official IOI syllabus** (a few may go beyond it). Reference materials published before the contest may be used if cited; web access only to sites the organizers allow. Past Eliminations ran online on HackerRank. | IOI-style problems: read input, print output, meet time limits, partial scores (subtasks). Python 3 and C++ tracks. |
+| **ICSC** (International Computer Science Competition) | *To confirm on the official site.* Third-party listings describe three online rounds (Qualification, Pre-Final, Final) and age categories (Juniors: grade 10 and below). Topics listed: algorithmic thinking, logic, data structures, theory, programming fundamentals. Our track description calls it "conceptual + coding problems". | Conceptual and logic questions (Step 13) **and** coding problems (Step 16). Reading English problem statements carefully. |
+| **HKICO** (Hong Kong International Computational Olympiad) | *To confirm with the organizer.* Reported as an annual computational olympiad with an online **Heat Round** and a Finals round, open to several languages (Scratch, Blockly, Java, C++, Python). PSHS Grade 7–8 students have joined the Heat Round. | Computational-thinking puzzles and short coding tasks for younger members. |
+
+> **Before Step 13 starts:** the adviser checks each competition's current official rules (rounds, question types,
+> time limits, allowed languages) and updates this table. Rules change every year.
+
+### Skills each competition needs → where the hub trains it
+
+| Skill | NOI.PH | ICSC | HKICO | Hub feature |
+|---|:-:|:-:|:-:|---|
+| Typing code fast and accurately | ✓ | ✓ | ✓ | Typing levels (done) |
+| Logic and computational thinking | ✓ | ✓ | ✓ | Logic quiz (Step 13) |
+| Reading and tracing code | ✓ | ✓ | ✓ | Logic quiz: "what does this print?" (Step 13) |
+| CS concepts (data structures, theory) |  | ✓ |  | Logic quiz: concept questions (Step 13) |
+| Solving problems with code (input → output) | ✓ | ✓ | ✓ | Coding exercises (Step 16) |
+| Time limits, edge cases, partial scores | ✓ | ✓ |  | Coding exercises: hidden tests and subtasks (Step 16) |
+| Working under contest time pressure | ✓ | ✓ | ✓ | Practice contests (Step 17) |
+
+---
+
+## 3. Done ✅
+
+### Foundations (Steps 1–9)
+- Adviser sign-in, forced change of the default password, roles (adviser and member only).
+- Adviser adds members in bulk by pasting a list (school emails only), manages each member (edit details, reset password, delete).
+- Member welcome setup: codename, track (Python or C++), coder-bot avatar.
+- Member profile page and the adviser dashboard (sign-up progress, tracks, grades, members who need attention).
+- Balangay theme on Bootstrap 5.3 (offline, no CDN).
+
+### Step 10: Typing test
+- Typing page with server-side timing (can't be faked), WPM and accuracy scoring, anti-paste limit (200 WPM).
+
+### Step 11: Member personal details
+- First and last name, birthday (age is calculated, never stored), sex, grade level, section, address.
+- Members fill in birthday, sex and address at first sign-in; the adviser can edit everything.
+
+### Step 12: Typing results for the adviser, plus the leaderboard
+- Typing summary on each member's Manage page, "Best WPM" column, Typing card on the dashboard.
+- `/leaderboard` for members and the adviser: codenames only (no real names), grade filter, "your rank", sail-colored medals for the top 3.
+
+### Step 12b: Endless typing levels
+- Level 1, 2, 3, … with no top. Each passage is generated new, so it never repeats.
+- Six content stages, five levels each: Words → Punctuation → Numbers → Keywords → Symbols → **Code** (in the member's track, never ends).
+- Target WPM = 15 + 60 × ln(1 + level ÷ 10); accuracy needed 85% → 90% → 95% → 98%. Fast members must also beat their own recent average by 2 WPM.
+- A test only counts if the whole passage is typed. The leaderboard ranks by highest level passed, then best WPM.
+
+### Step 12c: Auto-submit and the typing lesson
+- The test submits by itself the moment the text is 100% correct.
+- A required lesson before the first test (no skip): posture, home row, keyboard picture colored by finger, keys coders use, how to improve, the history of QWERTY.
+
+### Step 12d: Badges
+- Accuracy counts **every wrong key pressed**, even ones fixed with Backspace.
+- Badge families, each with Filipino and English names:
+  - **Speed:** Sagwan (Paddle) up to Bagyo (Typhoon), then Bagyo ★2, ★3, … with no end.
+  - **Levels:** one badge per stage cleared, then Parola (Lighthouse) every 25 levels.
+  - **Accuracy:** Tumpak (Spot On), Malinis na Layag (Clean Voyage), Asintado (Sharpshooter).
+  - **Improvement:** Hangin sa Layag (Wind in the Sails).
+  - **Practice:** Tripulante ng Miyerkules (Wednesday Crew), Mahabang Paglalakbay (Long Voyage).
+- Badge shelf with next goals on Profile and the Manage page, speed titles on the leaderboard, "New badges this week" on the dashboard.
+
+---
+
+## 4. Next steps
+
+### Step 13: Logic quiz *(the second half of the skill profile)*
+Trains the conceptual and computational-thinking parts of ICSC, HKICO and NOI.PH.
+
+- **13a: Question bank (adviser).** The adviser adds and edits questions.
+  - **Question types:** multiple choice, short answer (a number or word), and "what does this code print?" shown in Python or C++ to match the member's track.
+  - **Categories:** Logic and patterns · Code tracing · Algorithms (sorting, searching, recursion) · Data structures (arrays, stacks, queues, trees, graphs) · Math for CS (binary, modulo, counting).
+  - **Difficulty:** 1–5. Each question has an explanation shown after answering.
+- **13b: Taking a quiz (member).** Short timed quiz sets (for example 10 questions in 15 minutes), mixing categories, with the timer kept on the server as in the typing test.
+- **13c: Results and review.** A score per category, review of wrong answers with explanations, quiz history, and the adviser's view of each member's results.
+- **Open decisions:** who writes the first questions (the adviser, or a starter set we prepare together); whether quizzes adapt to the member's level like typing does.
+
+### Step 14: Skill profile
+Combines everything into one picture per member.
+
+- Typing (level, best WPM, accuracy) plus logic (score per category) shown as bars, with **strengths and focus areas**.
+- Suggestions such as "Practice Code tracing" or "Typing: work on accuracy at the Symbols stage".
+- Progress over time (month by month). The adviser sees every member's profile and a club-wide view of weak spots.
+- **Open decision:** how the overall score is weighted (for example typing 30%, logic 70%).
+
+### Step 15: Leaderboard and reward extras
+- Leaderboard tabs: **Typing · Logic · Overall**.
+- "Most improved this month", so beginners have something to win.
+- Logic badges (for example a category mastered) in the same both-names style.
+- Coder-bot unlocks at certain ranks (colors and small accessories).
+
+### Step 16: Coding exercises 🎯 *(the target of this roadmap)*
+Contest-style problems: read input, print output, pass the tests.
+
+- **16a: Problem bank.**
+  - The adviser writes problems with: statement, input format, output format, **constraints**, sample input and output, explanation.
+  - Each problem gets topic tags based on the **IOI syllabus**, difficulty, and which competition it's like (NOI.PH, ICSC, HKICO).
+  - Optional links to similar past problems on outside judges for extra practice.
+- **16b: Checking answers.** Members paste their output for the test inputs the hub gives them (an "output-only" check, as some contest tasks do) and the hub compares answers. **No member code runs on our server**, so it's safe for the lab.
+- **16c: Hidden tests and subtasks.** Each problem has several test groups. Small inputs are worth some points and large inputs the rest, matching NOI.PH / IOI partial scoring. Members see which groups they passed.
+- **16d (optional, needs approval): Running real code.** A sandboxed judge that compiles and runs Python 3 and C++ with time and memory limits. This needs extra software and careful security review on the school server, so **we decide this together before any work starts** (see Open decisions).
+- **16e: Editorials.** After solving (or giving up), members can read the adviser's solution explanation.
+
+**Suggested topic order for Grades 7–10** (following the IOI syllabus from the start):
+
+| Order | Topic | Example problem |
+|---|---|---|
+| 1 | Input/output and arithmetic | Read two numbers and print their sum |
+| 2 | Conditions | Is the year a leap year? |
+| 3 | Loops | Sum of 1 to n; print a pattern |
+| 4 | Arrays and strings | Largest number; is it a palindrome? |
+| 5 | Sorting and searching | Find the k-th smallest; binary search |
+| 6 | Math for contests | GCD, primes, remainders (modulo) |
+| 7 | Prefix sums and two pointers | Sums of many ranges quickly |
+| 8 | Brute force and recursion | Try every combination of small inputs |
+| 9 | Greedy | Fewest coins; activity selection |
+| 10 | Intro dynamic programming | Ways to climb stairs; knapsack (small) |
+| 11 | Graphs: BFS and DFS | Shortest path in a grid maze |
+
+### Step 17: Practice contests
+- Timed sets of problems (from Step 16) and quiz questions (from Step 13) that the adviser schedules, for example every Wednesday.
+- A live scoreboard (codenames only), penalties like real contests, and a results page afterwards.
+
+---
+
+## 5. Open decisions
+
+| # | Decision | When |
+|---|---|---|
+| 1 | Confirm each competition's current rules (rounds, question types, languages, time limits) | Before Step 13 |
+| 2 | Who writes the first quiz questions and coding problems | Before Steps 13a and 16a |
+| 3 | Overall skill-profile weighting (typing vs logic vs coding) | Step 14 |
+| 4 | Whether to run member code on the server (Step 16d): which sandbox, security review, what needs installing | Before Step 16d |
+| 5 | Java support, or Python 3 and C++ only (the NOI.PH Final allows only C++ and Python 3) | Step 16 |
+
+---
+
+## 6. Rules for every step
+
+- Controllers stay thin, school rules live in `app/Services/CodeBarkadaService.php`, views only display.
+- Database changes only through new migrations. Never edit one that has already run.
+- Load relationships with `with()` / `load()` so a page never runs one query per row (tested for the dashboard).
+- Members' real names, birthdays and addresses are seen only by the member and the adviser, **never** on leaderboards or scoreboards.
+- Balangay colors from the CSS variables only. Every text color pair must reach 4.5:1 contrast.
+- Pages must still work with JavaScript off.
+
+---
+
+## 7. Sources
+
+- NOI.PH rules (languages, IOI syllabus, reference materials): <https://noi.ph/?p=15>
+- NOI.PH 2019 Eliminations on HackerRank: <https://www.hackerrank.com/noi-ph-2019>
+- IOI regulations and syllabus: <https://ioinformatics.org/files/regulations24.pdf>
+- ICSC overview (third-party listing, to confirm): <https://borderless.so/extracurricular-programs/ics-competition/international-computer-science-competition>
+- HKICO in the Philippines (news, to confirm with the organizer):
+  <https://www.iacademy.edu.ph/story_details?id=1450>,
+  <https://mb.com.ph/2021/8/11/pisay-students-bag-awards-at-hong-kong-intl-science-computational-olympiads>,
+  <https://cbzrc.pshs.edu.ph/2024/05/07/>
