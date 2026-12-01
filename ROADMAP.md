@@ -28,10 +28,10 @@ The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each,
 | Competition | What we know | What the hub must train |
 |---|---|---|
 | **NOI.PH** (National Olympiad in Informatics – Philippines) | Official rules: the Eliminations allow at least **C++, Java and Python 3**; the **Final allows only C++ and Python 3**. Tasks follow the **official IOI syllabus** (a few may go beyond it). Reference materials published before the contest may be used if cited; web access only to sites the organizers allow. Past Eliminations ran online on HackerRank. | IOI-style problems: read input, print output, meet time limits, partial scores (subtasks). Python 3 and C++ tracks. |
-| **ICSC** (International Computer Science Competition) | *To confirm on the official site.* Third-party listings describe three online rounds (Qualification, Pre-Final, Final) and age categories (Juniors: grade 10 and below). Topics listed: algorithmic thinking, logic, data structures, theory, programming fundamentals. Our track description calls it "conceptual + coding problems". | Conceptual and logic questions (Step 13) **and** coding problems (Step 16). Reading English problem statements carefully. |
+| **ICSC** (International Computer Science Competition) | *To confirm on the official site.* Third-party listings describe three online rounds (Qualification, Pre-Final, Final) and age categories (Juniors: grade 10 and below). Topics listed: algorithmic thinking, logic, data structures, theory, programming fundamentals. Our track description calls it "conceptual + coding problems". | Conceptual and logic questions (Step 14) **and** coding problems (Step 17). Reading English problem statements carefully. |
 | **HKICO** (Hong Kong International Computational Olympiad) | *To confirm with the organizer.* Reported as an annual computational olympiad with an online **Heat Round** and a Finals round, open to several languages (Scratch, Blockly, Java, C++, Python). PSHS Grade 7–8 students have joined the Heat Round. | Computational-thinking puzzles and short coding tasks for younger members. |
 
-> **Before Step 13 starts:** the adviser checks each competition's current official rules (rounds, question types,
+> **Before Step 14 starts:** the adviser checks each competition's current official rules (rounds, question types,
 > time limits, allowed languages) and updates this table. Rules change every year.
 
 ### Skills each competition needs → where the hub trains it
@@ -39,12 +39,13 @@ The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each,
 | Skill | NOI.PH | ICSC | HKICO | Hub feature |
 |---|:-:|:-:|:-:|---|
 | Typing code fast and accurately | ✓ | ✓ | ✓ | Typing levels (done) |
-| Logic and computational thinking | ✓ | ✓ | ✓ | Logic quiz (Step 13) |
-| Reading and tracing code | ✓ | ✓ | ✓ | Logic quiz: "what does this print?" (Step 13) |
-| CS concepts (data structures, theory) |  | ✓ |  | Logic quiz: concept questions (Step 13) |
-| Solving problems with code (input → output) | ✓ | ✓ | ✓ | Coding exercises (Step 16) |
-| Time limits, edge cases, partial scores | ✓ | ✓ |  | Coding exercises: hidden tests and subtasks (Step 16) |
-| Working under contest time pressure | ✓ | ✓ | ✓ | Practice contests (Step 17) |
+| Programming basics in Python or C++ | ✓ | ✓ | ✓ | Learning path (Step 13) |
+| Logic and computational thinking | ✓ | ✓ | ✓ | Logic quiz (Step 14) |
+| Reading and tracing code | ✓ | ✓ | ✓ | Logic quiz: "what does this print?" (Step 14) |
+| CS concepts (data structures, theory) |  | ✓ |  | Logic quiz: concept questions (Step 14) |
+| Solving problems with code (input → output) | ✓ | ✓ | ✓ | Coding exercises (Step 17) |
+| Time limits, edge cases, partial scores | ✓ | ✓ |  | Coding exercises: hidden tests and subtasks (Step 17) |
+| Working under contest time pressure | ✓ | ✓ | ✓ | Practice contests (Step 18) |
 
 ---
 
@@ -92,18 +93,40 @@ The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each,
 
 ## 4. Next steps
 
-### Step 13: Logic quiz *(the second half of the skill profile)*
+### Step 13: Learning path *(lessons in the member's track)*
+A voyage map of islands, one unit per island, in the member's track (Python or C++). It follows the order on
+NOI.PH's Prepare page: **learn to program → math and algorithms → first contests**, and solve real problems early.
+
+| Leg | Islands |
+|---|---|
+| 1. Learn to program | 1 Output and variables · 2 Input and arithmetic · 3 Conditions · 4 Loops · 5 Lists/arrays and strings · 6 Functions |
+| 2. Math and algorithms | 7 Sorting and searching · 8 Math for contests · 9 Prefix sums and speed |
+| 3. First-time competitor | 10 Contest format · 11 Your first NOI.PH problem |
+
+Each lesson: **▶ Watch** (an animated code tracer: variables as boxes, a highlighted line, output) → **💡 How it works** →
+**🧩 Fill in the blanks** (hints, show answer, checked on the server) → **Check yourself** quiz → **🔥 Stretch**.
+Lessons are PHP files in `resources/lessons/` with Python and C++ versions side by side, and they unlock in order.
+
+- **13a (done):** the `lesson_progress` table, the voyage map (`/learn`), lesson pages, the unlock order, lessons 1.1 and 1.2.
+- **13b:** fill-in-the-blank engine (server-checked; JavaScript adds instant green/red marks, hints, Enter to check).
+- **13c:** animation player (Play / Step / restart / speed) and the code tracer.
+- **13d:** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
+- **13e:** a Resources page (courses, NOI.PH tutorial and past problems, online judges, the free Competitive Programmer's
+  Handbook, the NOI.PH Discord) and "Keep sailing" links to matching CSES problems at the end of every island.
+- **13f and later:** lesson content, one island per step.
+
+### Step 14: Logic quiz *(the second half of the skill profile)*
 Trains the conceptual and computational-thinking parts of ICSC, HKICO and NOI.PH.
 
-- **13a: Question bank (adviser).** The adviser adds and edits questions.
+- **14a: Question bank (adviser).** The adviser adds and edits questions.
   - **Question types:** multiple choice, short answer (a number or word), and "what does this code print?" shown in Python or C++ to match the member's track.
   - **Categories:** Logic and patterns · Code tracing · Algorithms (sorting, searching, recursion) · Data structures (arrays, stacks, queues, trees, graphs) · Math for CS (binary, modulo, counting).
   - **Difficulty:** 1–5. Each question has an explanation shown after answering.
-- **13b: Taking a quiz (member).** Short timed quiz sets (for example 10 questions in 15 minutes), mixing categories, with the timer kept on the server as in the typing test.
-- **13c: Results and review.** A score per category, review of wrong answers with explanations, quiz history, and the adviser's view of each member's results.
+- **14b: Taking a quiz (member).** Short timed quiz sets (for example 10 questions in 15 minutes), mixing categories, with the timer kept on the server as in the typing test.
+- **14c: Results and review.** A score per category, review of wrong answers with explanations, quiz history, and the adviser's view of each member's results.
 - **Open decisions:** who writes the first questions (the adviser, or a starter set we prepare together); whether quizzes adapt to the member's level like typing does.
 
-### Step 14: Skill profile
+### Step 15: Skill profile
 Combines everything into one picture per member.
 
 - Typing (level, best WPM, accuracy) plus logic (score per category) shown as bars, with **strengths and focus areas**.
@@ -111,23 +134,23 @@ Combines everything into one picture per member.
 - Progress over time (month by month). The adviser sees every member's profile and a club-wide view of weak spots.
 - **Open decision:** how the overall score is weighted (for example typing 30%, logic 70%).
 
-### Step 15: Leaderboard and reward extras
+### Step 16: Leaderboard and reward extras
 - Leaderboard tabs: **Typing · Logic · Overall**.
 - "Most improved this month", so beginners have something to win.
 - Logic badges (for example a category mastered) in the same both-names style.
 - Coder-bot unlocks at certain ranks (colors and small accessories).
 
-### Step 16: Coding exercises 🎯 *(the target of this roadmap)*
+### Step 17: Coding exercises 🎯 *(the target of this roadmap)*
 Contest-style problems: read input, print output, pass the tests.
 
-- **16a: Problem bank.**
+- **17a: Problem bank.**
   - The adviser writes problems with: statement, input format, output format, **constraints**, sample input and output, explanation.
   - Each problem gets topic tags based on the **IOI syllabus**, difficulty, and which competition it's like (NOI.PH, ICSC, HKICO).
   - Optional links to similar past problems on outside judges for extra practice.
-- **16b: Checking answers.** Members paste their output for the test inputs the hub gives them (an "output-only" check, as some contest tasks do) and the hub compares answers. **No member code runs on our server**, so it's safe for the lab.
-- **16c: Hidden tests and subtasks.** Each problem has several test groups. Small inputs are worth some points and large inputs the rest, matching NOI.PH / IOI partial scoring. Members see which groups they passed.
-- **16d (optional, needs approval): Running real code.** A sandboxed judge that compiles and runs Python 3 and C++ with time and memory limits. This needs extra software and careful security review on the school server, so **we decide this together before any work starts** (see Open decisions).
-- **16e: Editorials.** After solving (or giving up), members can read the adviser's solution explanation.
+- **17b: Checking answers.** Members paste their output for the test inputs the hub gives them (an "output-only" check, as some contest tasks do) and the hub compares answers. **No member code runs on our server**, so it's safe for the lab.
+- **17c: Hidden tests and subtasks.** Each problem has several test groups. Small inputs are worth some points and large inputs the rest, matching NOI.PH / IOI partial scoring. Members see which groups they passed.
+- **17d (optional, needs approval): Running real code.** A sandboxed judge that compiles and runs Python 3 and C++ with time and memory limits. This needs extra software and careful security review on the school server, so **we decide this together before any work starts** (see Open decisions).
+- **17e: Editorials.** After solving (or giving up), members can read the adviser's solution explanation.
 
 **Suggested topic order for Grades 7–10** (following the IOI syllabus from the start):
 
@@ -145,8 +168,8 @@ Contest-style problems: read input, print output, pass the tests.
 | 10 | Intro dynamic programming | Ways to climb stairs; knapsack (small) |
 | 11 | Graphs: BFS and DFS | Shortest path in a grid maze |
 
-### Step 17: Practice contests
-- Timed sets of problems (from Step 16) and quiz questions (from Step 13) that the adviser schedules, for example every Wednesday.
+### Step 18: Practice contests
+- Timed sets of problems (from Step 17) and quiz questions (from Step 14) that the adviser schedules, for example every Wednesday.
 - A live scoreboard (codenames only), penalties like real contests, and a results page afterwards.
 
 ---
@@ -155,11 +178,11 @@ Contest-style problems: read input, print output, pass the tests.
 
 | # | Decision | When |
 |---|---|---|
-| 1 | Confirm each competition's current rules (rounds, question types, languages, time limits) | Before Step 13 |
-| 2 | Who writes the first quiz questions and coding problems | Before Steps 13a and 16a |
-| 3 | Overall skill-profile weighting (typing vs logic vs coding) | Step 14 |
-| 4 | Whether to run member code on the server (Step 16d): which sandbox, security review, what needs installing | Before Step 16d |
-| 5 | Java support, or Python 3 and C++ only (the NOI.PH Final allows only C++ and Python 3) | Step 16 |
+| 1 | Confirm each competition's current rules (rounds, question types, languages, time limits) | Before Step 14 |
+| 2 | Who writes the first quiz questions and coding problems | Before Steps 14a and 17a |
+| 3 | Overall skill-profile weighting (typing vs logic vs coding) | Step 15 |
+| 4 | Whether to run member code on the server (Step 17d): which sandbox, security review, what needs installing | Before Step 17d |
+| 5 | Java support, or Python 3 and C++ only (the NOI.PH Final allows only C++ and Python 3) | Step 17 |
 
 ---
 
@@ -178,6 +201,8 @@ Contest-style problems: read input, print output, pass the tests.
 
 - NOI.PH rules (languages, IOI syllabus, reference materials): <https://noi.ph/?p=15>
 - NOI.PH 2019 Eliminations on HackerRank: <https://www.hackerrank.com/noi-ph-2019>
+- NOI.PH Prepare page (learning order, courses, online judges, books): <https://noi.ph/prepare/>
+- Lesson style (fill-in-the-blank exercises, step-by-step animations): <https://trainingmaterial.in/pshs-full-stack/index.html>
 - IOI regulations and syllabus: <https://ioinformatics.org/files/regulations24.pdf>
 - ICSC overview (third-party listing, to confirm): <https://borderless.so/extracurricular-programs/ics-competition/international-computer-science-competition>
 - HKICO in the Philippines (news, to confirm with the organizer):

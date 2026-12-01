@@ -91,6 +91,12 @@ class User extends Authenticatable
         return $this->hasMany(UserBadge::class);
     }
 
+    /** Every lesson this member has finished on the learning path. */
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(LessonProgress::class);
+    }
+
     /** The name to show on pages: the codename if chosen, otherwise the real name. */
     public function displayName(): string
     {

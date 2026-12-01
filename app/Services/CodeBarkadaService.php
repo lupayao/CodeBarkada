@@ -1151,4 +1151,173 @@ class CodeBarkadaService
             ->get()
             ->map(fn (UserBadge $b) => ['member' => $b->user, 'badge' => $this->badgeInfo($b->badge), 'earnedAt' => $b->earned_at]);
     }
+
+    /* ======================================================================
+       Learning path: the voyage map of islands and lessons.
+       The lessons are files in resources/lessons (see pathway.php there).
+       ====================================================================== */
+
+    /** The pathway file, read once per request. */
+    private ?array $pathway = null;
+
+    private function pathwayFile(): array
+    {
+        return $this->pathway ??= require resource_path('lessons/pathway.php');
+    }
+
+    /**
+     * Text in the lesson files can be one value for both tracks, or ['py' => ..., 'cpp' => ...].
+     * This picks the member's version everywhere inside $value.
+     */
+    public function forTrack(mixed $value, ?string $track): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $keys = array_keys($value);
+        sort($keys);
+        if ($keys === ['cpp', 'py']) {
+            return $value[$track ?? 'py'];
+        }
+
+        return array_map(fn ($item) => $this->forTrack($item, $track), $value);
+    }
+
+    /** Every lesson on the path in order, e.g. ['1-1', '1-2', '2-1', ...]. */
+    public function lessonOrder(): array
+    {
+        return array_merge(...array_values(array_column($this->pathwayFile()['islands'], 'lessons')));
+    }
+
+    /** Is this a real lesson on the path? (Only these names are ever turned into file paths.) */
+    public function lessonExists(string $slug): bool
+    {
+        return in_array($slug, $this->lessonOrder(), true);
+    }
+
+    /** The lessons this member has finished, e.g. ['1-1', '1-2']. */
+    public function doneLessons(User $member): array
+    {
+        return $member->lessonProgress()->pluck('lesson')->all();
+    }
+
+    /**
+     * School rule: lessons unlock in order. The next lesson is the first one not finished yet
+     * (null when every lesson so far is done).
+     */
+    public function nextLesson(array $done): ?string
+    {
+        foreach ($this->lessonOrder() as $slug) {
+            if (! in_array($slug, $done, true)) {
+                return $slug;
+            }
+        }
+
+        return null;
+    }
+
+    /** A member may open a lesson they have finished, and the next one. */
+    public function isLessonUnlocked(string $slug, array $done): bool
+    {
+        return in_array($slug, $done, true) || $slug === $this->nextLesson($done);
+    }
+
+    /**
+     * Everything the voyage map needs: legs, their islands with a state
+     * (done, current, locked or soon), each island's lessons, and the overall progress.
+     */
+    public function learningPath(User $member): array
+    {
+        $file = $this->pathwayFile();
+        $done = $this->doneLessons($member);
+        $next = $this->nextLesson($done);
+        $order = $this->lessonOrder();
+
+        $legs = [];
+        foreach ($file['legs'] as $n => $leg) {
+            $legs[$n] = $leg + ['number' => $n, 'islands' => []];
+        }
+
+        foreach ($file['islands'] as $n => $island) {
+            $lessons = [];
+            foreach ($island['lessons'] as $k => $slug) {
+                $lessons[] = [
+                    'slug' => $slug,
+                    'number' => $k + 1,
+                    'title' => $this->lessonFile($slug)['title'],
+                    'state' => in_array($slug, $done, true) ? 'done' : ($slug === $next ? 'next' : 'locked'),
+                ];
+            }
+
+            $states = array_column($lessons, 'state');
+            $state = match (true) {
+                $lessons === [] => 'soon',
+                ! in_array('next', $states, true) && ! in_array('locked', $states, true) => 'done',
+                in_array('next', $states, true) => 'current',
+                default => 'locked',
+            };
+
+            $legs[$island['leg']]['islands'][] = [
+                'number' => $n,
+                'name' => $this->forTrack($island['name'], $member->track),
+                'state' => $state,
+                'lessons' => $lessons,
+            ];
+        }
+
+        $doneCount = count(array_intersect($order, $done));
+
+        return [
+            'legs' => array_values($legs),
+            'track' => $this->tracks()[$member->track ?? 'py']['name'],
+            'done' => $doneCount,
+            'total' => count($order),
+            'percent' => $order === [] ? 0 : (int) round($doneCount / count($order) * 100),
+            'next' => $next,
+        ];
+    }
+
+    /** One lesson file as written (both tracks). Only call it with a slug that lessonExists(). */
+    private function lessonFile(string $slug): array
+    {
+        return require resource_path("lessons/{$slug}.php");
+    }
+
+    /**
+     * One lesson in the member's track, plus where it sits on the path
+     * (island, lesson number, and the next lesson's slug for the "Next" button).
+     */
+    public function lesson(string $slug, ?string $track): array
+    {
+        $lesson = $this->forTrack($this->lessonFile($slug), $track);
+
+        foreach ($this->pathwayFile()['islands'] as $n => $island) {
+            $k = array_search($slug, $island['lessons'], true);
+            if ($k !== false) {
+                $lesson['island'] = ['number' => $n, 'name' => $this->forTrack($island['name'], $track), 'lessons' => count($island['lessons'])];
+                $lesson['number'] = $k + 1;
+            }
+        }
+
+        $order = $this->lessonOrder();
+        $lesson['slug'] = $slug;
+        $lesson['next'] = $order[array_search($slug, $order, true) + 1] ?? null;
+        // One array item per line, so the page can number the lines (and the animations can point at them).
+        $lesson['example']['lines'] = explode("\n", $lesson['example']['code']);
+        $lesson['track'] = $this->tracks()[$track ?? 'py']['name'];
+
+        return $lesson;
+    }
+
+    /**
+     * Mark a lesson as finished (only once) and say where to go next.
+     * Returns the next lesson's slug, or null when there is no next lesson yet.
+     */
+    public function finishLesson(User $member, string $slug): ?string
+    {
+        $member->lessonProgress()->firstOrCreate(['lesson' => $slug], ['completed_at' => now()]);
+
+        return $this->nextLesson($this->doneLessons($member));
+    }
 }

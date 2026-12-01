@@ -5,6 +5,7 @@ use App\Http\Controllers\AdviserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LearnController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TypingController;
@@ -45,6 +46,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                 // The lesson every member reads before their first test (and can read again any time).
                 Route::get('/typing/lesson', [TypingController::class, 'lesson'])->name('typing.lesson');
                 Route::post('/typing/lesson', [TypingController::class, 'finishLesson'])->name('typing.lesson.finish');
+
+                // Learning path: the voyage map, and one page per lesson ("1-2" = island 1, lesson 2).
+                Route::get('/learn', [LearnController::class, 'index'])->name('learn.index');
+                Route::get('/learn/{lesson}', [LearnController::class, 'show'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.show');
+                Route::post('/learn/{lesson}/finish', [LearnController::class, 'finish'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.finish');
             });
         });
 

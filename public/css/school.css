@@ -262,3 +262,57 @@ h1{font-weight:800}
 .medal-red{background:var(--sail-red); color:#fff}
 /* A goal you haven't reached yet: an empty outline */
 .medal-locked{background:transparent; color:var(--muted); border:2px dashed var(--line); box-shadow:none}
+
+/* 11. Learning path (resources/views/learn/*.blade.php, components/island.blade.php) */
+
+/* The voyage map: islands zig-zag down a sea panel like a sailing route.
+   --zig is how far each step moves right (small on phones, wider on bigger screens). */
+.voyage{--zig:1.25rem; padding:12px 16px; border:1px solid var(--line); border-radius:16px;
+  background-color:var(--panel);
+  background-image:radial-gradient(ellipse 14px 5px at 50% 100%,transparent 60%,color-mix(in srgb,var(--sky) 22%,transparent) 64%,transparent 76%);
+  background-size:44px 22px}
+@media (min-width:768px){ .voyage{--zig:10%} }
+.voyage-stop{display:flex; align-items:center; gap:14px; padding:8px 0}
+.voyage-stop:nth-child(4n+2),.voyage-stop:nth-child(4n){margin-left:var(--zig)}
+.voyage-stop:nth-child(4n+3){margin-left:calc(var(--zig) * 2)}
+.voyage-island{position:relative; flex:none; width:96px}
+.voyage-island .island{display:block; width:100%; height:auto}
+.voyage-boat{position:absolute; right:-18px; bottom:-8px}
+.voyage-soon h3{color:var(--muted)}
+.lesson-locked{display:inline-block; padding:.25rem .5rem; border-radius:.25rem; font-size:.875rem; background:var(--panel2); color:var(--muted)}
+
+/* Island picture: sand, palm, number. Locked and coming-soon islands turn gray. */
+.island .isl-shallows{fill:var(--sky); opacity:.25}
+.island .isl-sand{fill:var(--sun)}
+.island .isl-trunk{fill:none; stroke:var(--coral); stroke-width:4; stroke-linecap:round}
+.island .isl-leaf{fill:var(--good)}
+.island .isl-pole{stroke:var(--text); stroke-width:2.5; stroke-linecap:round}
+.island .isl-flag{fill:var(--sail-red)}
+.island .isl-num{fill:var(--ink); stroke:var(--sun); stroke-width:3}
+.island .isl-num-text{fill:var(--sun); font:800 16px var(--f-display)}
+.island-locked .isl-sand,.island-locked .isl-leaf,.island-soon .isl-sand,.island-soon .isl-leaf{fill:var(--line)}
+.island-locked .isl-trunk,.island-soon .isl-trunk,.island-locked .isl-num,.island-soon .isl-num{stroke:var(--line)}
+.island-locked .isl-num-text,.island-soon .isl-num-text{fill:var(--muted)}
+.island-soon{opacity:.55}
+/* The island you're on: its shallows glow gently */
+.island-current .isl-shallows{transform-box:fill-box; transform-origin:center; animation:isl-glow 2.4s ease-in-out infinite}
+@keyframes isl-glow{50%{opacity:.6; transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){ .island-current .isl-shallows{animation:none} }
+
+/* Code examples: a dark panel with numbered lines, and the output beside it */
+.code-panel{background:var(--ink); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.code-panel-head{padding:6px 12px; font-size:12px; font-weight:700; letter-spacing:.05em; color:var(--muted); background:var(--panel2); border-bottom:1px solid var(--line)}
+.code-lines,.code-output{margin:0; padding:12px 0; font-family:var(--f-mono); font-size:.9rem; line-height:1.6; color:var(--text); overflow-x:auto}
+.code-lines{counter-reset:line}
+.code-line{display:block; min-height:1.6em; padding-right:12px; white-space:pre}
+.code-line::before{counter-increment:line; content:counter(line); display:inline-block; width:2.4em; margin-right:12px; padding-right:8px;
+  text-align:right; color:var(--muted); border-right:1px solid var(--line); user-select:none}
+.code-output{padding-inline:12px; color:var(--good); white-space:pre-wrap}
+
+/* "How it works" fold-outs (plain <details>, so they work without JavaScript) */
+.lesson-explain{background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:8px}
+.lesson-explain summary{padding:10px 14px; font-weight:700; cursor:pointer}
+.lesson-explain[open] summary{border-bottom:1px solid var(--line)}
+.lesson-explain-body{padding:10px 14px}
+.lesson-explain code,.lesson-remember code,.lead code{color:var(--sun)}
+.lesson-remember li::marker{content:"✓  "; color:var(--good)}

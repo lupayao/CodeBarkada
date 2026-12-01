@@ -50,6 +50,10 @@
                                        @if (request()->routeIs('home')) aria-current="page" @endif>Home</a>
                                 </li>
                                 <li class="nav-item">
+                                    <a href="{{ route('learn.index') }}" @class(['nav-link', 'active' => request()->routeIs('learn.*')])
+                                       @if (request()->routeIs('learn.*')) aria-current="page" @endif>Learn</a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="{{ route('typing.show') }}" @class(['nav-link', 'active' => request()->routeIs('typing.*')])
                                        @if (request()->routeIs('typing.*')) aria-current="page" @endif>Typing</a>
                                 </li>
