@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Adviser\CrewCardController as AdviserCrewCardController;
 use App\Http\Controllers\Adviser\MemberController;
+use App\Http\Controllers\CrewCardController;
 use App\Http\Controllers\AdviserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -51,6 +53,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                 Route::get('/learn', [LearnController::class, 'index'])->name('learn.index');
                 Route::get('/learn/{lesson}', [LearnController::class, 'show'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.show');
                 Route::post('/learn/{lesson}/finish', [LearnController::class, 'finish'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.finish');
+
+                // The member's crew card as a PNG to post on social media.
+                Route::get('/card.png', [CrewCardController::class, 'download'])->name('card.download');
             });
         });
 
@@ -67,6 +72,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
             Route::put('/members/{member}/password', [MemberController::class, 'resetPassword'])->name('members.password');
             Route::delete('/members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
+            // Crew cards: everyone's in a ZIP (optionally one grade), or one member's PNG.
+            Route::get('/cards', [AdviserCrewCardController::class, 'index'])->name('cards.index');
+            Route::get('/members/{member}/card', [AdviserCrewCardController::class, 'show'])->name('cards.show');
         });
     });
 });

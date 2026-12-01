@@ -1227,10 +1227,11 @@ class CodeBarkadaService
      * Everything the voyage map needs: legs, their islands with a state
      * (done, current, locked or soon), each island's lessons, and the overall progress.
      */
-    public function learningPath(User $member): array
+    public function learningPath(User $member, ?array $done = null): array
     {
         $file = $this->pathwayFile();
-        $done = $this->doneLessons($member);
+        // $done can be passed in when the lessons are already loaded (e.g. many members at once).
+        $done ??= $this->doneLessons($member);
         $next = $this->nextLesson($done);
         $order = $this->lessonOrder();
 
@@ -1319,5 +1320,236 @@ class CodeBarkadaService
         $member->lessonProgress()->firstOrCreate(['lesson' => $slug], ['completed_at' => now()]);
 
         return $this->nextLesson($this->doneLessons($member));
+    }
+
+    /* ======================================================================
+       Crew card: the member's skill card (on Home and Profile, and as a PNG to post).
+       ====================================================================== */
+
+    /**
+     * Coding ranks, by how many islands in a row from Island 1 are cleared.
+     * 2 = Islands 1–2, 6 = all of Leg 1, 9 = all of Leg 2.
+     */
+    public const CODING_RANKS = [
+        0 => ['Bagong Tripulante', 'New Crew'],
+        2 => ['Mananagwan', 'Rower'],
+        6 => ['Piloto', 'Navigator'],
+        9 => ['Kapitan', 'Captain'],
+    ];
+
+    /** The coding rank for a number of cleared islands, and what the next rank needs. */
+    public function codingRank(int $islandsCleared): array
+    {
+        $rank = null;
+        $next = null;
+        foreach (self::CODING_RANKS as $islands => [$name, $english]) {
+            if ($islandsCleared >= $islands) {
+                $rank = ['name' => $name, 'english' => $english, 'fullName' => "{$name} ({$english})"];
+            } elseif ($next === null) {
+                $next = ['name' => $name, 'english' => $english, 'islands' => $islands];
+            }
+        }
+
+        return $rank + ['next' => $next];
+    }
+
+    /**
+     * Everything on a member's crew card: typing skill, coding skill and badges.
+     * Codename only, never the real name, because the card may be posted online.
+     * Uses the loaded typingResults, badges and lessonProgress, so load them with with() for many members.
+     */
+    public function crewCard(User $member): array
+    {
+        $results = $member->typingResults;
+        $level = $this->typingLevel($results);
+        $best = $this->bestTypingResult($results);
+
+        $path = $this->learningPath($member, $member->lessonProgress->pluck('lesson')->all());
+        $islands = collect($path['legs'])->pluck('islands')->flatten(1);
+        // Islands cleared in a row from Island 1 (a "coming soon" island stops the count).
+        $cleared = 0;
+        foreach ($islands as $island) {
+            if ($island['state'] !== 'done') {
+                break;
+            }
+            $cleared++;
+        }
+
+        $badges = $member->badges->sortByDesc('earned_at')->values();
+
+        return [
+            'codename' => $member->codename,
+            'avatarColor' => $member->avatarColor(),
+            'track' => $path['track'],
+            'typing' => [
+                'level' => $level['level'],
+                'stage' => $this->typingStages()[$level['stage']]['name'],
+                'stageStep' => $level['stageStep'],
+                'stagePercent' => $level['stagePercent'],
+                'tests' => $results->count(),
+                'bestWpm' => $best?->wpm,
+                'bestAccuracy' => $best?->accuracy,
+                'title' => $this->speedTitle($best?->wpm),
+            ],
+            'coding' => [
+                'rank' => $this->codingRank($cleared),
+                'islandsCleared' => $cleared,
+                'islands' => $islands->map(fn (array $i) => ['number' => $i['number'], 'state' => $i['state']])->all(),
+                'lessonsDone' => $path['done'],
+                'lessonsTotal' => $path['total'],
+                'percent' => $path['percent'],
+            ],
+            'badges' => [
+                'count' => $badges->count(),
+                'recent' => $badges->take(3)->map(fn (UserBadge $b) => $this->badgeInfo($b->badge))->all(),
+            ],
+            'month' => now()->format('F Y'),
+        ];
+    }
+
+    /* ======================================================================
+       Member dashboard (the Home page).
+       ====================================================================== */
+
+    /**
+     * Everything on the member's Home dashboard: what to do next, stat tiles,
+     * the voyage strip, the WPM trend, the closest badge goals and recent activity.
+     * Uses the loaded typingResults, badges and lessonProgress (load them first).
+     */
+    public function memberDashboard(User $member): array
+    {
+        $results = $member->typingResults;
+        $level = $this->typingLevel($results);
+        $stats = $this->badgeStats($results);
+        $best = $this->bestTypingResult($results);
+        $path = $this->learningPath($member, $member->lessonProgress->pluck('lesson')->all());
+        $earned = $member->badges->count();
+
+        return [
+            'next' => [
+                'lesson' => $path['next'] ? ['slug' => $path['next'], 'label' => $this->lessonLabel($path['next'], $member->track)] : null,
+                'typing' => ['level' => $level['level'], 'stage' => $this->typingStages()[$level['stage']]['name']] + $level['target'],
+            ],
+            'tiles' => [
+                ['label' => 'Lessons finished', 'value' => $path['done'], 'note' => "of {$path['total']} so far", 'tone' => 'sky'],
+                ['label' => 'Typing level', 'value' => $level['level'], 'note' => $this->typingStages()[$level['stage']]['name'].' stage', 'tone' => 'sun'],
+                ['label' => 'Best speed', 'value' => $best ? "{$best->wpm} WPM" : '–', 'note' => $best ? "{$best->accuracy}% accuracy" : 'No ranked test yet', 'tone' => 'good'],
+                ['label' => 'Badges', 'value' => $earned, 'note' => $earned ? 'earned so far' : 'Earn your first!', 'tone' => 'coral'],
+                ['label' => 'Active weeks', 'value' => $stats['weeks'], 'note' => 'weeks with a typing test', 'tone' => 'sky'],
+            ],
+            'islands' => collect($path['legs'])->pluck('islands')->flatten(1)->all(),
+            'trend' => $this->wpmTrend($results, $level['target']['wpm']),
+            'goals' => collect($this->badgeShelf($member)['next'])->sortByDesc('percent')->take(3)->values()->all(),
+            'activity' => $this->recentActivity($member),
+        ];
+    }
+
+    /** A lesson's short label, e.g. "1.2 Variables are labeled boxes". */
+    public function lessonLabel(string $slug, ?string $track): string
+    {
+        return str_replace('-', '.', $slug).' '.$this->forTrack($this->lessonFile($slug)['title'], $track);
+    }
+
+    /**
+     * The WPM of the last 10 typing tests as points for a small SVG line chart
+     * (600 × 220 drawing area), plus gridlines and the current level's target line.
+     * Null with fewer than 2 tests (a line needs two points).
+     */
+    public function wpmTrend(Collection $results, int $targetWpm): ?array
+    {
+        $tests = $results->sortBy([['created_at', 'desc'], ['id', 'desc']])->take(10)->reverse()->values();
+        if ($tests->count() < 2) {
+            return null;
+        }
+
+        // The chart area inside the 600 × 220 box: room on the left for the axis numbers.
+        [$left, $top, $width, $height] = [44, 12, 540, 176];
+        // The top of the scale: the highest WPM or target, rounded up to the next 10.
+        $max = (int) (ceil(max($tests->max('wpm'), $targetWpm) / 10) * 10);
+        $y = fn (float $wpm) => round($top + (1 - $wpm / $max) * $height, 1);
+        $step = $width / ($tests->count() - 1);
+
+        $points = $tests->map(fn (TypingResult $r, int $i) => [
+            'x' => round($left + $i * $step, 1),
+            'y' => $y($r->wpm),
+            'wpm' => $r->wpm,
+            'accuracy' => $r->accuracy,
+            'level' => $r->level,
+            'passed' => $r->passed,
+            'date' => $r->created_at->format('M j'),
+        ])->all();
+
+        return [
+            'points' => $points,
+            'line' => collect($points)->map(fn ($p) => "{$p['x']},{$p['y']}")->implode(' '),
+            'grid' => array_map(fn (int $wpm) => ['y' => $y($wpm), 'label' => $wpm], range(0, $max, $max / 2)),
+            'target' => ['y' => $y($targetWpm), 'wpm' => $targetWpm],
+            'left' => $left,
+            'right' => $left + $width,
+            'bottom' => $top + $height,
+        ];
+    }
+
+    /**
+     * The member's latest finished lessons, typing tests and badges, newest first.
+     * Uses the loaded typingResults, badges and lessonProgress.
+     */
+    public function recentActivity(User $member, int $limit = 8): array
+    {
+        $lessons = $member->lessonProgress
+            ->filter(fn ($p) => $this->lessonExists($p->lesson))
+            ->map(fn ($p) => ['when' => $p->completed_at, 'icon' => '📘', 'text' => 'Finished lesson '.$this->lessonLabel($p->lesson, $member->track)]);
+        $tests = $member->typingResults
+            ->map(fn (TypingResult $r) => ['when' => $r->created_at, 'icon' => '⌨', 'text' => "Typing level {$r->level}: {$r->wpm} WPM, {$r->accuracy}% accuracy".($r->passed ? ' (passed)' : '')]);
+        $badges = $member->badges
+            ->map(fn (UserBadge $b) => ['when' => $b->earned_at, 'icon' => '🏅', 'text' => 'Earned the '.$this->badgeInfo($b->badge)['fullName'].' badge']);
+
+        return $lessons->concat($tests)->concat($badges)
+            ->sortByDesc(fn (array $a) => $a['when']->getTimestamp())
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
+    /** The file name for a member's card, e.g. "codebarkada-bytebayani.png". */
+    public function crewCardFileName(User $member): string
+    {
+        return 'codebarkada-'.(Str::slug((string) $member->codename) ?: 'member-'.$member->id).'.png';
+    }
+
+    /** One member's crew card as a PNG. Load typingResults, badges and lessonProgress first. */
+    public function crewCardPng(User $member): string
+    {
+        return app(CrewCardImage::class)->png($this->crewCard($member));
+    }
+
+    /**
+     * Every given member's crew card in one ZIP file, for the adviser's bulk download.
+     * Returns the path of a temporary file (the controller deletes it after sending).
+     * Load typingResults, badges and lessonProgress with with() first.
+     */
+    public function crewCardsZip(Collection $members): string
+    {
+        // About 0.25 s per card, so a big club (100+ members) needs more than the usual 30 seconds.
+        set_time_limit(300);
+
+        $image = new CrewCardImage;
+        $path = tempnam(sys_get_temp_dir(), 'crew-cards');
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::OVERWRITE);
+
+        $used = [];
+        foreach ($members as $member) {
+            $name = $this->crewCardFileName($member);
+            // Two codenames can give the same file name ("Byte Bayani" and "byte-bayani"): add the id.
+            if (isset($used[$name])) {
+                $name = Str::replaceLast('.png', "-{$member->id}.png", $name);
+            }
+            $used[$name] = true;
+            $zip->addFromString($name, $image->png($this->crewCard($member)));
+        }
+        $zip->close();
+
+        return $path;
     }
 }

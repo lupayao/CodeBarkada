@@ -14,10 +14,12 @@ class ProfileController extends Controller
     {
         // Older tests may have earned badges that aren't saved yet.
         $codeBarkada->syncBadges($request->user());
+        $member = $request->user()->load(['typingResults', 'badges', 'lessonProgress']);
 
         return view('profile', [
-            'member' => $request->user(),
-            'shelf' => $codeBarkada->badgeShelf($request->user()),
+            'member' => $member,
+            'card' => $codeBarkada->crewCard($member),
+            'shelf' => $codeBarkada->badgeShelf($member),
             'tracks' => $codeBarkada->tracks(),
             'colors' => $codeBarkada->botColors(),
             'sexes' => $codeBarkada->sexes(),

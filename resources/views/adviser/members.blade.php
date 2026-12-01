@@ -44,7 +44,23 @@
     </div>
 
     <div class="card p-4">
-        <h2 class="h4 mb-3">All members ({{ $members->count() }})</h2>
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+            <h2 class="h4 mb-0">All members ({{ $members->count() }})</h2>
+
+            {{-- Bulk download: every member's crew card (or one grade's) in a ZIP, ready to post --}}
+            <form method="GET" action="{{ route('adviser.cards.index') }}" class="d-flex flex-wrap align-items-end gap-2 m-0">
+                <div>
+                    <label class="form-label small mb-1" for="cards-grade">Crew cards</label>
+                    <select class="form-select form-select-sm" id="cards-grade" name="grade">
+                        <option value="">All grades</option>
+                        @foreach ($grades as $grade)
+                            <option value="{{ $grade }}">Grade {{ $grade }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">⬇ Download all cards (.zip)</button>
+            </form>
+        </div>
 
         @if ($members->isEmpty())
             <p class="text-body-secondary mb-0">No members yet. Add some above.</p>

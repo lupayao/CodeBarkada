@@ -8,6 +8,9 @@
         <h1 class="mt-2">My profile</h1>
     </div>
 
+    {{-- The crew card, with a button to save it as an image for social media --}}
+    <x-crew-card :member="$member" :card="$card" :download="route('card.download')" class="mb-4" />
+
     <div class="row g-4">
         <div class="col-lg-4 d-flex flex-column gap-4">
             {{-- 1. Details the adviser manages (read only) --}}

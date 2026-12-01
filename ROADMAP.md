@@ -89,6 +89,16 @@ The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each,
   - **Practice:** Tripulante ng Miyerkules (Wednesday Crew), Mahabang Paglalakbay (Long Voyage).
 - Badge shelf with next goals on Profile and the Manage page, speed titles on the leaderboard, "New badges this week" on the dashboard.
 
+### Crew card *(an early piece of the Step 15 skill profile)*
+- A card on Home and Profile: codename, track, **typing skill** (level, stage, best WPM, accuracy) and **coding skill**
+  (rank by islands cleared: Bagong Tripulante → Mananagwan → Piloto → Kapitan, lessons done, the 11 islands as dots).
+- **⬇ Download card**: a 1080 × 1350 PNG (4:5, fits Facebook and Instagram feeds) drawn on the server with PHP GD and
+  the fonts in `resources/fonts` (OFL). Codename only: no real name, section or leaderboard rank, because it may be posted publicly.
+- The adviser downloads one member's card from the Manage page, or **all cards as a ZIP** (optionally one grade) from Members.
+- **Member dashboard** on Home: next lesson and next typing goal, stat tiles (lessons, typing level, best speed, badges,
+  active weeks), the voyage strip, a WPM line chart of the last 10 tests (with the next level's target and a table view),
+  the 3 closest badges, and recent activity.
+
 ---
 
 ## 4. Next steps

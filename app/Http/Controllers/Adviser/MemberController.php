@@ -30,6 +30,7 @@ class MemberController extends Controller
             'bestWpm' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->bestTypingResult($m->typingResults)?->wpm]),
             'levels' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->typingLevel($m->typingResults)['reached']]),
             'tracks' => $codeBarkada->tracks(),
+            'grades' => $codeBarkada->grades(),
             'emailDomain' => config('codebarkada.email_domain'),
         ]);
     }

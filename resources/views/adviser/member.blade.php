@@ -20,6 +20,11 @@
                     </div>
                 </div>
 
+                {{-- The member's crew card as a PNG (members get one after the welcome setup) --}}
+                @if ($member->codename)
+                    <a class="btn btn-outline-light btn-sm mb-3" href="{{ route('adviser.cards.show', $member) }}" download>⬇ Download crew card</a>
+                @endif
+
                 <dl class="row mb-0 small">
                     <dt class="col-4 text-body-secondary fw-normal">Name</dt>
                     <dd class="col-8">{{ $member->fullName() }}</dd>

@@ -316,3 +316,37 @@ h1{font-weight:800}
 .lesson-explain-body{padding:10px 14px}
 .lesson-explain code,.lesson-remember code,.lead code{color:var(--sun)}
 .lesson-remember li::marker{content:"✓  "; color:var(--good)}
+
+/* 12. Crew card (resources/views/components/crew-card.blade.php).
+   The downloadable PNG version is drawn in app/Services/CrewCardImage.php with the same colors. */
+.crew-card{border-top:4px solid var(--sun); border-image:linear-gradient(90deg,var(--sun) 0 33.3%,var(--sail-red) 33.3% 66.6%,var(--sky) 66.6%) 1}
+.crew-skill{background:var(--ink); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+.crew-level{font-family:var(--f-display); font-size:1.25rem; color:var(--sun)}
+/* The islands as a row of dots: cleared = yellow, current = sky ring, locked = outline, coming soon = faint */
+.crew-islands{display:flex; gap:4px; padding:0; list-style:none}
+.crew-dot{flex:1 1 0; max-width:22px; aspect-ratio:1; border-radius:50%; border:2px solid var(--line)}
+.crew-dot-done{background:var(--sun); border-color:var(--sun)}
+.crew-dot-current{border-color:var(--sky); box-shadow:inset 0 0 0 3px var(--ink), inset 0 0 0 10px var(--sky)}
+.crew-dot-soon{opacity:.45}
+
+/* 13. Member dashboard (resources/views/home.blade.php) */
+.next-up .h5{font-family:var(--f-display)}
+
+/* The voyage strip: every island in one row; scrolls sideways when the screen is narrow */
+.voyage-strip{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px}
+.voyage-strip-stop{flex:0 0 88px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; line-height:1.2}
+.voyage-strip-stop .island{display:block; width:80px; height:auto}
+.voyage-strip-stop.voyage-soon span,.voyage-strip-stop.voyage-locked span{color:var(--muted)}
+.voyage-strip-boat{position:absolute; right:-10px; bottom:-6px}
+
+/* WPM trend chart: one series in sky blue, 2px line, 10px dots ringed in the card color,
+   faint gridlines, and the next level's target as a dashed line */
+.wpm-chart{display:block; width:100%; height:auto}
+.wpm-grid{stroke:var(--line); stroke-width:1}
+.wpm-axis{fill:var(--muted); font-size:13px; font-family:var(--f-body)}
+.wpm-target{stroke:var(--sun); stroke-width:1.5; stroke-dasharray:6 5}
+.wpm-line{fill:none; stroke:var(--sky); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.wpm-dot{fill:var(--sky); stroke:var(--panel); stroke-width:2}
+.wpm-hit{fill:transparent}
+.wpm-point:hover .wpm-dot{r:7}
+.wpm-label{fill:var(--text); font-size:14px; font-weight:700; font-family:var(--f-body)}
