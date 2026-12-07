@@ -25,12 +25,42 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'first_name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
+            // School rule: every account uses a @crc.pshs.edu.ph email.
+            'email' => fake()->unique()->userName().'@crc.pshs.edu.ph',
+            'role' => 'member',
+            'must_change_password' => false,
+            // A finished welcome setup, so tests can open member pages right away.
+            'codename' => fake()->unique()->bothify('Coder####'),
+            'track' => 'py',
+            'avatar' => 'bot-200',
+            'birthday' => fake()->dateTimeBetween('-17 years', '-12 years')->format('Y-m-d'),
+            'sex' => fake()->randomElement(['female', 'male']),
+            'address' => fake()->streetAddress().', '.fake()->city(),
+            'typing_lesson_seen_at' => now(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * A member who was just added: default password, no codename/track/avatar
+     * no birthday/sex/address, and hasn't read the typing lesson yet.
+     */
+    public function newMember(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'must_change_password' => true,
+            'codename' => null,
+            'track' => null,
+            'avatar' => null,
+            'birthday' => null,
+            'sex' => null,
+            'address' => null,
+            'typing_lesson_seen_at' => null,
+        ]);
     }
 
     /**
