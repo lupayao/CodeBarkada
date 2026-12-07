@@ -53,6 +53,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                 Route::get('/learn', [LearnController::class, 'index'])->name('learn.index');
                 Route::get('/learn/{lesson}', [LearnController::class, 'show'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.show');
                 Route::post('/learn/{lesson}/finish', [LearnController::class, 'finish'])->where('lesson', '[0-9]+-[0-9]+')->name('learn.finish');
+                // Fill in the blanks: check one exercise, or show its answer (after 2 wrong checks).
+                Route::post('/learn/{lesson}/check/{exercise}', [LearnController::class, 'check'])
+                    ->where(['lesson' => '[0-9]+-[0-9]+', 'exercise' => '[0-9]+'])->name('learn.check');
+                Route::post('/learn/{lesson}/answer/{exercise}', [LearnController::class, 'answer'])
+                    ->where(['lesson' => '[0-9]+-[0-9]+', 'exercise' => '[0-9]+'])->name('learn.answer');
 
                 // The member's crew card as a PNG to post on social media.
                 Route::get('/card.png', [CrewCardController::class, 'download'])->name('card.download');

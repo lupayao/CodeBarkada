@@ -62,9 +62,25 @@
                 @endforeach
             </section>
 
-            {{-- 3. The key points --}}
+            {{-- 3. Fill in the blanks: one card per exercise (learn/exercise.blade.php), checked on the server.
+                 Works without JavaScript; public/js/lesson.js checks without reloading the page. --}}
+            @if ($exercises)
+                <section id="practice" class="mb-4">
+                    <h2 class="h4 mb-2"><span class="lesson-num">3</span>🧩 Fill in the blanks</h2>
+                    <p class="text-body-secondary">Type the missing code in each box, then press <b>Check</b> (or Enter). Spaces at the start and end don't matter; capital letters do.</p>
+
+                    @foreach ($exercises as $exercise)
+                        @include('learn.exercise', ['exercise' => $exercise, 'slug' => $lesson['slug']])
+                    @endforeach
+
+                    {{-- Hidden from sight; lesson.js puts each check's result here so screen readers say it. --}}
+                    <p class="visually-hidden" aria-live="polite" data-exercise-news></p>
+                </section>
+            @endif
+
+            {{-- 4. The key points --}}
             <section id="remember" class="mb-4">
-                <h2 class="h4 mb-3"><span class="lesson-num">3</span>Remember</h2>
+                <h2 class="h4 mb-3"><span class="lesson-num">{{ $exercises ? 4 : 3 }}</span>Remember</h2>
                 <div class="card p-3">
                     <ul class="lesson-remember mb-0">
                         @foreach ($lesson['remember'] as $point)
@@ -101,9 +117,18 @@
                 <ul class="list-unstyled mb-0 d-grid gap-1">
                     <li><a href="#example">1 · See it in code</a></li>
                     <li><a href="#explain">2 · How it works</a></li>
-                    <li><a href="#remember">3 · Remember</a></li>
+                    @if ($exercises)
+                        <li><a href="#practice">3 · Fill in the blanks</a></li>
+                        <li><a href="#remember">4 · Remember</a></li>
+                    @else
+                        <li><a href="#remember">3 · Remember</a></li>
+                    @endif
                 </ul>
             </div>
         </aside>
     </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/lesson.js') }}" defer></script>
+@endpush

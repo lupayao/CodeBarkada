@@ -121,6 +121,7 @@ h1{font-weight:800}
 .badge.tone-coral{color:var(--coral); background:rgba(255,138,107,.12); border:1px solid rgba(255,138,107,.5)}
 .badge.tone-sun{color:var(--ink); background:var(--sun)}
 .badge.tone-good{color:var(--good); background:rgba(95,211,165,.12); border:1px solid rgba(95,211,165,.5)}
+.badge.tone-sky{color:var(--sky); background:rgba(94,192,242,.12); border:1px solid rgba(94,192,242,.5)}
 
 /* Manage member page: the delete card gets a sail-red border */
 .danger-zone{--bs-card-border-color:var(--sail-red)}
@@ -316,6 +317,21 @@ h1{font-weight:800}
 .lesson-explain-body{padding:10px 14px}
 .lesson-explain code,.lesson-remember code,.lead code{color:var(--sun)}
 .lesson-remember li::marker{content:"✓  "; color:var(--good)}
+
+/* Fill in the blanks: boxes typed straight into the code. Right = solid green, wrong = thicker dashed red
+   (so it doesn't rely on color alone; the message under the code says it in words), shown = sky blue.
+   Text colors on --panel2: sun 6.7:1, good 5.8:1, bad 4.9:1, sky 5.3:1. */
+.code-blank{font:inherit; line-height:1.25; padding:0 4px; color:var(--sun); background:var(--panel2); border:1px solid var(--line); border-radius:4px}
+.code-blank:focus{outline:2px solid var(--sky); outline-offset:1px}
+.code-blank.is-right{color:var(--good); border-color:var(--good)}
+.code-blank.is-wrong{color:var(--bad); border:2px dashed var(--bad)}
+.code-blank.is-shown{color:var(--sky); border-color:var(--sky)}
+.exercise-feedback{font-weight:700; color:var(--muted); min-height:1.5em}
+.exercise-feedback.tone-good{color:var(--good)}
+.exercise-feedback.tone-bad{color:var(--bad)}
+.exercise-feedback.tone-sky{color:var(--sky)}
+.exercise-hint summary{width:fit-content; font-weight:700; color:var(--sky); cursor:pointer}
+.exercise-hint > div{padding:2px 0 8px 1.6rem; color:var(--muted)}
 
 /* 12. Crew card (resources/views/components/crew-card.blade.php).
    The downloadable PNG version is drawn in app/Services/CrewCardImage.php with the same colors. */

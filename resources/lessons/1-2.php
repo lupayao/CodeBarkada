@@ -75,4 +75,70 @@ return [
         '<code>=</code> puts the value on the right into the box on the left.',
         ['py' => 'Python works out the type (<code>int</code>, <code>str</code>) from the value.', 'cpp' => 'C++ needs the type first: <code>int</code>, <code>long long</code>, <code>string</code>.'],
     ],
+
+    // Fill in the blanks: each [?answer?] is a blank (see 1-1.php for the format).
+    'exercises' => [
+        [
+            'task' => ['py' => 'Put 24 into the box named members, then add one to it.', 'cpp' => 'Make a whole-number box named members holding 24, then add one to it.'],
+            'output' => '25',
+            'code' => [
+                'py' => <<<'CODE'
+                    members [?=?] 24
+                    members = [?members?] + 1
+                    print(members)
+                    CODE,
+                'cpp' => <<<'CODE'
+                    #include <iostream>
+                    using namespace std;
+
+                    int main() {
+                        [?int?] members = 24;
+                        members = [?members?] + 1;
+                        cout << members << "\n";
+                        return 0;
+                    }
+                    CODE,
+            ],
+            'hints' => [
+                ['py' => 'Which symbol means "put into the box"?', 'cpp' => 'Which type holds whole numbers?'],
+                'To add one, read the old value from the same box first.',
+            ],
+            'also' => [
+                'py' => [],
+                // long long holds whole numbers too.
+                'cpp' => ['int' => ['long long']],
+            ],
+        ],
+        [
+            'task' => 'Make the program print exactly this line, spaces and all.',
+            'output' => 'PSHS Caraga has 25 members',
+            'code' => [
+                'py' => <<<'CODE'
+                    school = "PSHS Caraga"
+                    members = 25
+                    print([?school?], "has", members, [?"members"?])
+                    CODE,
+                'cpp' => <<<'CODE'
+                    #include <iostream>
+                    #include <string>
+                    using namespace std;
+
+                    int main() {
+                        [?string?] school = "PSHS Caraga";
+                        int members = 25;
+                        cout << school << [?" has "?] << members << " members\n";
+                        return 0;
+                    }
+                    CODE,
+            ],
+            'hints' => [
+                ['py' => 'The first blank is the box that holds "PSHS Caraga".', 'cpp' => 'Which type holds text?'],
+                ['py' => 'print() puts the spaces between values for you. Text still needs quotes.', 'cpp' => 'cout adds no spaces. Put them inside the quotes, on both sides of the word.'],
+            ],
+            'also' => [
+                'py' => ['"members"' => ["'members'"]],
+                'cpp' => [],
+            ],
+        ],
+    ],
 ];

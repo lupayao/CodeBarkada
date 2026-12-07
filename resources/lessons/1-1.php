@@ -66,4 +66,66 @@ return [
         'Text (a string) goes inside double quotes.',
         'In contests, print exactly what is asked, character for character.',
     ],
+
+    /*
+     * Fill in the blanks. Write each blank inside the code as [?answer?].
+     * 'also' lists other answers that count too, under the answer they stand in for.
+     * The answers stay on the server: the page only gets the code around them.
+     */
+    'exercises' => [
+        [
+            'task' => 'Fill in the word that shows text on the screen.',
+            'output' => 'Hello, NOI.PH!',
+            'code' => [
+                'py' => '[?print?]("Hello, NOI.PH!")',
+                'cpp' => <<<'CODE'
+                    #include <iostream>
+                    using namespace std;
+
+                    int main() {
+                        [?cout?] << "Hello, NOI.PH!" << "\n";
+                        return 0;
+                    }
+                    CODE,
+            ],
+            'hints' => [
+                ['py' => 'Look at the example above: which word comes before the brackets?', 'cpp' => 'Look at the example above: which word do the arrows point into?'],
+                ['py' => 'Five letters, all lowercase.', 'cpp' => 'Say it "see-out".'],
+            ],
+            'also' => [
+                'py' => [],
+                'cpp' => ['cout' => ['std::cout']],
+            ],
+        ],
+        [
+            'task' => ['py' => 'Make the program print these two lines.', 'cpp' => 'Make the program print these two lines. Careful: without a new line, they stick together.'],
+            'output' => "Island 1\nCleared!",
+            'code' => [
+                'py' => <<<'CODE'
+                    print("Island 1")
+                    [?print?]([?"Cleared!"?])
+                    CODE,
+                'cpp' => <<<'CODE'
+                    #include <iostream>
+                    using namespace std;
+
+                    int main() {
+                        cout << "Island 1" << [?"\n"?];
+                        cout << [?"Cleared!"?] << "\n";
+                        return 0;
+                    }
+                    CODE,
+            ],
+            'hints' => [
+                ['py' => 'Each print() makes its own line.', 'cpp' => 'Which two characters inside quotes mean "new line"?'],
+                'Text goes inside double quotes, and the judge checks every character, even the "!".',
+            ],
+            'also' => [
+                // Python strings work with single quotes too.
+                'py' => ['"Cleared!"' => ["'Cleared!'"]],
+                // endl and '\n' also start a new line.
+                'cpp' => ['"\n"' => ['endl', "'\\n'"]],
+            ],
+        ],
+    ],
 ];

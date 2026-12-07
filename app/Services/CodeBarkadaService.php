@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\TypingResult;
 use App\Models\User;
 use App\Models\UserBadge;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -1307,8 +1308,262 @@ class CodeBarkadaService
         // One array item per line, so the page can number the lines (and the animations can point at them).
         $lesson['example']['lines'] = explode("\n", $lesson['example']['code']);
         $lesson['track'] = $this->tracks()[$track ?? 'py']['name'];
+        // The exercises without their answers (those stay on the server).
+        $lesson['exercises'] = $this->exercisesForPage($lesson['exercises'] ?? []);
 
         return $lesson;
+    }
+
+    /* ----------------------------------------------------------------------
+       Fill in the blanks (Step 13b). In a lesson file, each blank is written
+       inside the code as [?answer?]. The page gets only the code around the
+       blanks and the size of each box; answers are checked here on the server.
+       ---------------------------------------------------------------------- */
+
+    /** School rule: the "Show answer" button appears after this many wrong checks, so members try first. */
+    public const SHOW_ANSWER_AFTER = 2;
+
+    /** Finds each [?answer?] in the code. The answer is the part between [? and ?]. */
+    private const BLANK = '/\[\?(.+?)\?\]/';
+
+    /**
+     * The exercises as the page shows them. Each line of code is split into pieces:
+     * ['text' => 'cout '] for plain code, or ['blank' => 0, 'size' => 5] for a box to type in.
+     * The answers are left out on purpose.
+     */
+    private function exercisesForPage(array $exercises): array
+    {
+        $page = [];
+
+        foreach (array_values($exercises) as $i => $exercise) {
+            $answers = $this->blankAnswers($exercise);
+            $blank = 0;
+            $lines = [];
+
+            foreach (explode("\n", $exercise['code']) as $line) {
+                $pieces = [];
+                // Splitting on the blanks gives: text, answer, text, answer, text ...
+                foreach (preg_split(self::BLANK, $line, -1, PREG_SPLIT_DELIM_CAPTURE) as $k => $part) {
+                    if ($k % 2 === 1) {
+                        // The box fits the longest answer that counts, plus one space.
+                        $longest = max(array_map('mb_strlen', $answers[$blank]));
+                        $pieces[] = ['blank' => $blank, 'size' => max(3, $longest + 1)];
+                        $blank++;
+                    } elseif ($part !== '') {
+                        $pieces[] = ['text' => $part];
+                    }
+                }
+                $lines[] = $pieces;
+            }
+
+            $page[] = [
+                'number' => $i + 1,
+                'total' => count($exercises),
+                'task' => $exercise['task'],
+                'output' => $exercise['output'] ?? null,
+                'lines' => $lines,
+                'blanks' => $blank,
+                'hints' => $exercise['hints'] ?? [],
+            ];
+        }
+
+        return $page;
+    }
+
+    /**
+     * Every answer that counts, for each blank of one exercise (already in the member's track):
+     * the answer written in the code first, then any listed under 'also'.
+     * For example [['print'], ['"Hi"', "'Hi'"]].
+     */
+    private function blankAnswers(array $exercise): array
+    {
+        preg_match_all(self::BLANK, $exercise['code'], $found);
+
+        return array_map(
+            fn (string $answer) => array_map(
+                fn ($a) => trim((string) $a),
+                [$answer, ...($exercise['also'][$answer] ?? [])],
+            ),
+            $found[1],
+        );
+    }
+
+    /** One exercise of a lesson, in the member's track. Numbers start at 1. Null if there is no such exercise. */
+    private function exercise(string $slug, int $number, ?string $track): ?array
+    {
+        if (! $this->lessonExists($slug)) {
+            return null;
+        }
+
+        $exercises = array_values($this->forTrack($this->lessonFile($slug)['exercises'] ?? [], $track));
+
+        return $exercises[$number - 1] ?? null;
+    }
+
+    /**
+     * Check a member's answers to one exercise ($typed[0] is the first blank).
+     * Spaces at the start and end don't count; everything else must match exactly,
+     * capital letters too, because code is case-sensitive.
+     * Returns a mark for each blank (true = right) and whether every blank is right,
+     * or null if the exercise doesn't exist.
+     */
+    public function checkExercise(string $slug, int $number, ?string $track, array $typed): ?array
+    {
+        $exercise = $this->exercise($slug, $number, $track);
+        if ($exercise === null) {
+            return null;
+        }
+
+        $marks = [];
+        foreach ($this->blankAnswers($exercise) as $i => $accepted) {
+            $answer = is_string($typed[$i] ?? null) ? trim($typed[$i]) : '';
+            $marks[] = in_array($answer, $accepted, true);
+        }
+
+        return ['marks' => $marks, 'solved' => ! in_array(false, $marks, true)];
+    }
+
+    /** What "Show answer" fills in: the answer written in the lesson for each blank. Null if there is no such exercise. */
+    public function exerciseSolution(string $slug, int $number, ?string $track): ?array
+    {
+        $exercise = $this->exercise($slug, $number, $track);
+
+        return $exercise === null ? null : array_column($this->blankAnswers($exercise), 0);
+    }
+
+    /** School rule: offer "Show answer" only after SHOW_ANSWER_AFTER wrong checks. */
+    public function canShowAnswer(int $wrongChecks): bool
+    {
+        return $wrongChecks >= self::SHOW_ANSWER_AFTER;
+    }
+
+    /*
+     * A member's progress on each exercise is kept in their session for now
+     * (signing out clears it). Step 13d moves it into the database; only these
+     * functions will change then, not the controller or the page.
+     */
+
+    private function exerciseSessionKey(string $slug, int $number): string
+    {
+        return "lesson_exercises.{$slug}.{$number}";
+    }
+
+    /** One exercise's saved progress, or a fresh start. */
+    private function exerciseState(Session $session, string $slug, int $number): array
+    {
+        return $session->get($this->exerciseSessionKey($slug, $number), []) + [
+            'answers' => [],    // what the member typed, one per blank
+            'marks' => [],      // the last check: true = right, one per blank
+            'last' => null,     // what happened last: 'right', 'wrong', 'empty' or 'shown'
+            'wrong' => 0,       // checks with a wrong box (for "Show answer")
+            'solved' => false,  // every box right at least once
+            'shown' => false,   // the member pressed "Show answer"
+        ];
+    }
+
+    /**
+     * The page's exercises, each with the member's progress added: every box gets
+     * its value, a mark ('right', 'wrong', 'shown' or null) and a label for screen readers;
+     * plus what happened last, solved / shown, and whether "Show answer" is offered.
+     */
+    public function withExerciseProgress(Session $session, string $slug, array $exercises): array
+    {
+        return array_map(function (array $exercise) use ($session, $slug) {
+            $state = $this->exerciseState($session, $slug, $exercise['number']);
+
+            foreach ($exercise['lines'] as $l => $line) {
+                foreach ($line as $p => $piece) {
+                    if (! isset($piece['blank'])) {
+                        continue;
+                    }
+                    $i = $piece['blank'];
+                    $mark = $state['marks'][$i] ?? null;
+                    $exercise['lines'][$l][$p] += [
+                        'value' => $state['answers'][$i] ?? '',
+                        'mark' => match (true) {
+                            $state['last'] === 'shown' => 'shown',
+                            $mark === true => 'right',
+                            $mark === false => 'wrong',
+                            default => null,
+                        },
+                        'label' => 'Box '.($i + 1).' of '.$exercise['blanks'],
+                    ];
+                }
+            }
+
+            return $exercise + [
+                'last' => $state['last'],
+                'right' => count(array_filter($state['marks'])),
+                'solved' => $state['solved'],
+                'shown' => $state['shown'],
+                'canShowAnswer' => ! $state['solved'] && ! $state['shown'] && $this->canShowAnswer($state['wrong']),
+            ];
+        }, $exercises);
+    }
+
+    /**
+     * One exercise as the page shows it, with the member's progress. lesson.js swaps this
+     * fresh card into the page after a check. Null if there is no such exercise.
+     */
+    public function exerciseForPage(Session $session, string $slug, int $number, ?string $track): ?array
+    {
+        if (! $this->lessonExists($slug)) {
+            return null;
+        }
+
+        $exercises = $this->withExerciseProgress($session, $slug, $this->lesson($slug, $track)['exercises']);
+
+        return $exercises[$number - 1] ?? null;
+    }
+
+    /**
+     * "Check": mark the answers and remember them. A check with a wrong box counts toward
+     * "Show answer"; an empty check doesn't. Once solved, an exercise stays solved.
+     * Returns the saved progress, or null if there is no such exercise.
+     */
+    public function submitExercise(Session $session, string $slug, int $number, ?string $track, array $typed): ?array
+    {
+        $result = $this->checkExercise($slug, $number, $track, $typed);
+        if ($result === null) {
+            return null;
+        }
+
+        $answers = [];
+        foreach (array_keys($result['marks']) as $i) {
+            $answers[] = is_string($typed[$i] ?? null) ? $typed[$i] : '';
+        }
+        $empty = trim(implode('', $answers)) === '';
+
+        $state = $this->exerciseState($session, $slug, $number);
+        $state['answers'] = $answers;
+        $state['marks'] = $empty ? [] : $result['marks'];
+        $state['last'] = $empty ? 'empty' : ($result['solved'] ? 'right' : 'wrong');
+        $state['wrong'] += $state['last'] === 'wrong' ? 1 : 0;
+        $state['solved'] = $state['solved'] || $result['solved'];
+
+        $session->put($this->exerciseSessionKey($slug, $number), $state);
+
+        return $state;
+    }
+
+    /**
+     * "Show answer": fill the boxes with the lesson's answers, but only after enough wrong checks
+     * (asking earlier changes nothing). Returns the saved progress, or null if there is no such exercise.
+     */
+    public function revealExercise(Session $session, string $slug, int $number, ?string $track): ?array
+    {
+        $solution = $this->exerciseSolution($slug, $number, $track);
+        if ($solution === null) {
+            return null;
+        }
+
+        $state = $this->exerciseState($session, $slug, $number);
+        if (! $state['solved'] && $this->canShowAnswer($state['wrong'])) {
+            $state = array_merge($state, ['answers' => $solution, 'marks' => [], 'last' => 'shown', 'shown' => true]);
+            $session->put($this->exerciseSessionKey($slug, $number), $state);
+        }
+
+        return $state;
     }
 
     /**

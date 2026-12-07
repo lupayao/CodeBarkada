@@ -1,7 +1,7 @@
 # CodeBarkada Hub Roadmap
 
 The plan from the first sign-in page to **coding exercises built around the competitions our members join**.
-Last updated: December 1, 2026.
+Last updated: December 3, 2026.
 
 **How we work** (from CLAUDE.md): every step starts with a short plan and waits for an OK, is built in small pieces,
 comes with tests (`php artisan test`), is checked at phone width (about 390px), and is committed before the next step starts.
@@ -118,9 +118,13 @@ Each lesson: **▶ Watch** (an animated code tracer: variables as boxes, a highl
 Lessons are PHP files in `resources/lessons/` with Python and C++ versions side by side, and they unlock in order.
 
 - **13a (done):** the `lesson_progress` table, the voyage map (`/learn`), lesson pages, the unlock order, lessons 1.1 and 1.2.
-- **13b:** fill-in-the-blank engine (server-checked; JavaScript adds instant green/red marks, hints, Enter to check).
+- **13b (done):** fill-in-the-blank engine. Blanks are written in the lesson's code as `[?answer?]`, with an optional
+  `also` list of other answers that count. Answers are checked on the server and never sent to the page. Check works
+  without JavaScript; `public/js/lesson.js` checks without reloading. Hints fold open; **Show answer** appears after
+  2 wrong checks. Progress is kept in the session (signing out clears it) until 13d.
 - **13c:** animation player (Play / Step / restart / speed) and the code tracer.
-- **13d:** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
+- **13d:** quiz, finishing a lesson only after its exercises (save exercise progress in the database instead of the
+  session; decide whether an exercise solved after "Show answer" counts), lesson progress on the adviser's Manage page.
 - **13e:** a Resources page (courses, NOI.PH tutorial and past problems, online judges, the free Competitive Programmer's
   Handbook, the NOI.PH Discord) and "Keep sailing" links to matching CSES problems at the end of every island.
 - **13f and later:** lesson content, one island per step.
