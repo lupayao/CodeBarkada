@@ -31,24 +31,31 @@
                 </p>
             </div>
 
-            {{-- 1. The example program and what it prints --}}
-            <section id="example" class="mb-4">
-                <h2 class="h4 mb-3"><span class="lesson-num">1</span>See it in code</h2>
-                <div class="row g-3">
-                    <div class="col-md-7">
-                        <div class="code-panel">
-                            <div class="code-panel-head">{{ $lesson['example']['file'] }}</div>
-                            {{-- One span per line, so CSS can number the lines --}}
-                            <pre class="code-lines"><code>@foreach ($lesson['example']['lines'] as $line)<span class="code-line">{{ $line }}</span>@endforeach</code></pre>
+            {{-- 1. The example program: watch it run step by step (learn/tracer.blade.php),
+                 or, for a lesson without a 'trace', just the code and what it prints. --}}
+            <section id="watch" class="lesson-section mb-4">
+                @if ($step)
+                    <h2 class="h4 mb-2"><span class="lesson-num">1</span>▶ Watch it run</h2>
+                    <p class="text-body-secondary">Press <b>Step</b> to run the program one line at a time. The yellow line has just run; the boxes and the output show what it did.</p>
+                    @include('learn.tracer', ['example' => $lesson['example'], 'step' => $step, 'slug' => $lesson['slug']])
+                @else
+                    <h2 class="h4 mb-3"><span class="lesson-num">1</span>See it in code</h2>
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <div class="code-panel">
+                                <div class="code-panel-head">{{ $lesson['example']['file'] }}</div>
+                                {{-- One span per line, so CSS can number the lines --}}
+                                <pre class="code-lines"><code>@foreach ($lesson['example']['lines'] as $line)<span class="code-line">{{ $line }}</span>@endforeach</code></pre>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="code-panel h-100">
+                                <div class="code-panel-head">Output</div>
+                                <pre class="code-output">{{ $lesson['example']['output'] }}</pre>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-5">
-                        <div class="code-panel h-100">
-                            <div class="code-panel-head">Output</div>
-                            <pre class="code-output">{{ $lesson['example']['output'] }}</pre>
-                        </div>
-                    </div>
-                </div>
+                @endif
             </section>
 
             {{-- 2. Explanations: fold open one at a time (works without JavaScript) --}}
@@ -115,7 +122,7 @@
             <div class="card p-3 lesson-aside">
                 <h2 class="h6 text-body-secondary text-uppercase mb-2">On this page</h2>
                 <ul class="list-unstyled mb-0 d-grid gap-1">
-                    <li><a href="#example">1 · See it in code</a></li>
+                    <li><a href="#watch">1 · {{ $step ? 'Watch it run' : 'See it in code' }}</a></li>
                     <li><a href="#explain">2 · How it works</a></li>
                     @if ($exercises)
                         <li><a href="#practice">3 · Fill in the blanks</a></li>

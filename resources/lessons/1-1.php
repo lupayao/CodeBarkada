@@ -36,6 +36,28 @@ return [
         'output' => "Mabuhay, CodeBarkada!\nReady for NOI.PH",
     ],
 
+    /*
+     * ▶ Watch it run: what happens when the example runs, one step per line that runs.
+     *   'line'  => the line that runs (the example's first line is 1; blank lines count too)
+     *   'set'   => boxes (variables) this line puts a value in, written as they look in code: ['members' => '24']
+     *   'print' => the line of text this line prints
+     *   'note'  => one or two sentences about what happens
+     * List only what changes: boxes and output carry over to the next steps by themselves.
+     * The test checks that every 'line' exists and that the prints add up to the 'output' above.
+     */
+    'trace' => [
+        'py' => [
+            ['line' => 1, 'print' => 'Mabuhay, CodeBarkada!', 'note' => 'Python starts at the top. <code>print</code> shows the text inside the quotes, then moves to a new line.'],
+            ['line' => 2, 'print' => 'Ready for NOI.PH', 'note' => 'The next line runs, and its text lands on the new line. That was the last line, so the program ends.'],
+        ],
+        'cpp' => [
+            ['line' => 4, 'note' => 'Every C++ program starts running at <code>main()</code>. The lines above it only set things up.'],
+            ['line' => 5, 'print' => 'Mabuhay, CodeBarkada!', 'note' => 'The text flows into <code>cout</code> and shows on the screen. Then <code>"\n"</code> moves to a new line.'],
+            ['line' => 6, 'print' => 'Ready for NOI.PH', 'note' => 'The second message lands on the new line.'],
+            ['line' => 7, 'note' => '<code>return 0;</code> ends the program and tells the computer "finished, no problems".'],
+        ],
+    ],
+
     'explain' => [
         [
             'title' => ['py' => 'What print() does', 'cpp' => 'What cout << does'],

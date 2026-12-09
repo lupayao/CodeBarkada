@@ -122,7 +122,12 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
   `also` list of other answers that count. Answers are checked on the server and never sent to the page. Check works
   without JavaScript; `public/js/lesson.js` checks without reloading. Hints fold open; **Show answer** appears after
   2 wrong checks. Progress is kept in the session (signing out clears it) until 13d.
-- **13c:** animation player (Play / Step / restart / speed) and the code tracer.
+- **13c:** animation player and the code tracer (**▶ Watch it run**). Each lesson's `trace` lists its example's steps
+  by hand (line, boxes set, line printed, note); no code is run anywhere. The test checks every trace's lines and
+  that its prints add up to the example's output.
+  - **13c-1 (done):** the tracer without JavaScript: highlighted line, variable boxes (old value crossed out),
+    output so far, a note per step, and Restart / Back / Step links (`?step=3#watch`). Traces for lessons 1.1 and 1.2.
+  - **13c-2:** `public/js/tracer.js`: steps without reloading, ▶ Play / ⏸ Pause, Slow / Normal / Fast.
 - **13d:** quiz, finishing a lesson only after its exercises (save exercise progress in the database instead of the
   session; decide whether an exercise solved after "Show answer" counts), lesson progress on the adviser's Manage page.
 - **13e:** a Resources page (courses, NOI.PH tutorial and past problems, online judges, the free Competitive Programmer's

@@ -1307,6 +1307,8 @@ class CodeBarkadaService
         $lesson['next'] = $order[array_search($slug, $order, true) + 1] ?? null;
         // One array item per line, so the page can number the lines (and the animations can point at them).
         $lesson['example']['lines'] = explode("\n", $lesson['example']['code']);
+        // ▶ Watch it run: every step of the example, complete (see traceSteps).
+        $lesson['trace'] = $this->traceSteps($lesson['trace'] ?? []);
         $lesson['track'] = $this->tracks()[$track ?? 'py']['name'];
         // The exercises without their answers (those stay on the server).
         $lesson['exercises'] = $this->exercisesForPage($lesson['exercises'] ?? []);
@@ -1564,6 +1566,78 @@ class CodeBarkadaService
         }
 
         return $state;
+    }
+
+    /* ----------------------------------------------------------------------
+       ▶ Watch it run (Step 13c). A lesson's 'trace' lists, by hand, what
+       happens when its example runs: which line runs, which boxes (variables)
+       change, and what gets printed. No code is ever run, on the server or
+       in the browser: the lesson file says what happens.
+       ---------------------------------------------------------------------- */
+
+    /**
+     * The trace as the page shows it: one complete picture per step. Step 0 is "nothing has run yet";
+     * step k is just after the k-th line has run. A lesson file lists only what changes at each step,
+     * so here the boxes and the output are carried forward. Returns [] when the lesson has no trace.
+     */
+    private function traceSteps(array $trace): array
+    {
+        if ($trace === []) {
+            return [];
+        }
+
+        $total = count($trace);
+        $boxes = [];    // name => value, in the order the boxes were made
+        $output = [];   // one item per printed line
+        $steps = [];
+
+        // An empty step in front of the lesson's steps is step 0.
+        foreach (array_merge([[]], array_values($trace)) as $k => $step) {
+            $set = $step['set'] ?? [];
+            $before = $boxes;
+
+            foreach ($set as $name => $value) {
+                $boxes[$name] = (string) $value;
+            }
+            if (isset($step['print'])) {
+                $output[] = (string) $step['print'];
+            }
+
+            $steps[] = [
+                'number' => $k,
+                'total' => $total,
+                'line' => $step['line'] ?? null,
+                'note' => $step['note'] ?? null,
+                'boxes' => array_map(fn (string $name) => [
+                    'name' => $name,
+                    'value' => $boxes[$name],
+                    'changed' => array_key_exists($name, $set),
+                    // The old value, when this step replaced it (the page shows it crossed out).
+                    'was' => array_key_exists($name, $set) && isset($before[$name]) && $before[$name] !== $boxes[$name]
+                        ? $before[$name] : null,
+                ], array_map('strval', array_keys($boxes))),
+                'output' => $output,
+                'printed' => isset($step['print']),
+                // Where the Back and Step buttons go (null: the button is turned off).
+                'back' => $k > 0 ? $k - 1 : null,
+                'forward' => $k < $total ? $k + 1 : null,
+            ];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The step to show, from the address (?step=3). Numbers out of range are kept in range,
+     * so ?step=99 shows the last step. Null when the lesson has no trace.
+     */
+    public function traceStep(array $steps, int $number): ?array
+    {
+        if ($steps === []) {
+            return null;
+        }
+
+        return $steps[max(0, min($number, count($steps) - 1))];
     }
 
     /**

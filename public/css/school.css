@@ -333,6 +333,27 @@ h1{font-weight:800}
 .exercise-hint summary{width:fit-content; font-weight:700; color:var(--sky); cursor:pointer}
 .exercise-hint > div{padding:2px 0 8px 1.6rem; color:var(--muted)}
 
+/* ▶ Watch it run (resources/views/learn/tracer.blade.php).
+   The line that has just run, and a line just printed, get a yellow bar on the left and a yellow-tinted
+   background (cream text on it 10.9:1, yellow line number 7.5:1, green output 6.3:1).
+   A box the step changed gets a doubled yellow border; its old value is crossed out (muted on --panel 7.2:1). */
+.lesson-section{scroll-margin-top:6rem}   /* #watch links land below the sticky header */
+.tracer-code > code{display:inline-block; min-width:100%}   /* the highlight runs the full width, even when scrolled */
+.code-line.is-running,.tracer-output .is-new{background:color-mix(in srgb,var(--sun) 14%,var(--ink)); box-shadow:inset 4px 0 0 var(--sun)}
+.code-line.is-running::before{color:var(--sun); font-weight:700}
+.tracer-output{padding-inline:0}
+.tracer-output > span{display:block; min-height:1.6em; padding-inline:12px}
+.tracer-boxes{display:flex; flex-wrap:wrap; gap:10px; padding:12px}
+.tracer-box{min-width:6.5rem; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.tracer-box-name{padding:2px 8px; font-family:var(--f-mono); font-size:12px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line)}
+.tracer-box-value{padding:6px 8px; font-family:var(--f-mono); color:var(--text)}
+.tracer-box.is-changed{border-color:var(--sun); box-shadow:0 0 0 1px var(--sun)}
+.tracer-box.is-changed .tracer-box-name{color:var(--sun); border-bottom-color:var(--sun)}
+.tracer-was{margin-right:.4em; color:var(--muted)}
+.tracer-empty{margin:0; padding:12px; color:var(--muted); font-style:italic}
+.tracer-note{padding:12px 16px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--sun); border-radius:12px}
+.tracer-note code{color:var(--sun)}
+
 /* 12. Crew card (resources/views/components/crew-card.blade.php).
    The downloadable PNG version is drawn in app/Services/CrewCardImage.php with the same colors. */
 .crew-card{border-top:4px solid var(--sun); border-image:linear-gradient(90deg,var(--sun) 0 33.3%,var(--sail-red) 33.3% 66.6%,var(--sky) 66.6%) 1}

@@ -38,6 +38,24 @@ return [
         'output' => 'PSHS Caraga has 25 members',
     ],
 
+    // ▶ Watch it run (see 1-1.php for the format).
+    'trace' => [
+        'py' => [
+            ['line' => 1, 'set' => ['school' => '"PSHS Caraga"'], 'note' => 'A box named <code>school</code> is made, and the text "PSHS Caraga" goes in.'],
+            ['line' => 2, 'set' => ['members' => '24'], 'note' => 'A second box, <code>members</code>, gets the number 24.'],
+            ['line' => 3, 'set' => ['members' => '25'], 'note' => 'The right side runs first: read the old value (24), add 1, and put 25 back into the same box. The 24 is gone.'],
+            ['line' => 4, 'print' => 'PSHS Caraga has 25 members', 'note' => '<code>print</code> looks inside the boxes and shows their values, with one space between each value.'],
+        ],
+        'cpp' => [
+            ['line' => 5, 'note' => 'The program starts at <code>main()</code>.'],
+            ['line' => 6, 'set' => ['school' => '"PSHS Caraga"'], 'note' => 'A text box (<code>string</code>) named <code>school</code> is made, and "PSHS Caraga" goes in.'],
+            ['line' => 7, 'set' => ['members' => '24'], 'note' => 'A whole-number box (<code>int</code>) named <code>members</code> gets 24.'],
+            ['line' => 8, 'set' => ['members' => '25'], 'note' => 'The right side runs first: read the old value (24), add 1, and put 25 back. No <code>int</code> this time, because the box already exists.'],
+            ['line' => 9, 'print' => 'PSHS Caraga has 25 members', 'note' => '<code>cout</code> shows the values from the boxes. The spaces come from inside the quotes, <code>" has "</code> and <code>" members\n"</code>.'],
+            ['line' => 10, 'note' => '<code>return 0;</code> ends the program.'],
+        ],
+    ],
+
     'explain' => [
         [
             'title' => '= means "put into the box"',

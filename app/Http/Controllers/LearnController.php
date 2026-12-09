@@ -22,7 +22,10 @@ class LearnController extends Controller
         ]);
     }
 
-    /** One lesson, in the member's track (Python or C++). Locked lessons send you back to the map. */
+    /**
+     * One lesson, in the member's track (Python or C++). Locked lessons send you back to the map.
+     * ?step=3 shows step 3 of the "Watch it run" player (its Back and Step buttons are plain links).
+     */
     public function show(Request $request, CodeBarkadaService $codeBarkada, string $lesson): View|RedirectResponse
     {
         abort_unless($codeBarkada->lessonExists($lesson), 404);
@@ -37,6 +40,8 @@ class LearnController extends Controller
 
         return view('learn.lesson', [
             'lesson' => $content,
+            // ▶ Watch it run: the step in the address (?step=3), or step 0. Null if the lesson has no trace.
+            'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
             // The fill-in-the-blank exercises, with what the member has typed and checked so far.
             'exercises' => $codeBarkada->withExerciseProgress($request->session(), $lesson, $content['exercises']),
