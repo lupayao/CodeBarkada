@@ -135,9 +135,11 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
 - **13d:** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
   - **Decided:** an exercise solved after **Show answer** still counts, so the lesson can be finished, but it is
     marked **"with help"**. Solving it again later without opening the answer makes it "on your own".
-  - **13d-1:** save exercise progress in the database instead of the session (`lesson_exercises`: member, lesson,
-    exercise, answers, marks, wrong checks, `shown_at`, `solved_at`, `solo_at`). "With help" = `shown_at` before
-    `solved_at` and no `solo_at`.
+  - **13d-1 (done):** exercise progress is saved in the database instead of the session (`lesson_exercises`:
+    member, lesson, exercise, answers, marks, wrong checks, `started_at`, `shown_at`, `solved_at`, `solo_at`), so it
+    stays after signing out. "With help" = `solved_at` set and no `solo_at`; the card says **✓ Solved with help**
+    and offers **🔁 Try again on your own** (empty boxes, wrong checks back to 0, `shown_at` cleared). Solving it
+    then without Show answer sets `solo_at`.
   - **13d-2:** finishing a lesson only after all its exercises are solved. **13d-3:** the Check yourself quiz.
   - **13d-4:** lesson progress on the adviser's Manage page, with each member's help rate (see Coding badges below).
 - **13e:** a Resources page and "Keep sailing" links at the end of every island.

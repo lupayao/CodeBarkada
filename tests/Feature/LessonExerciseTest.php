@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\CodeBarkadaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -264,6 +265,191 @@ class LessonExerciseTest extends TestCase
         $this->postJson('/learn/1-1/check/1', ['answers' => [str_repeat('x', 201)]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('answers.0');
+    }
+
+    /* ---- Progress saved in the database (Step 13d-1) ---- */
+
+    public function test_progress_stays_after_signing_out_and_back_in(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+
+        $this->actingAs($member)->post('/learn/1-1/check/1', ['answers' => ['print']]);
+        $this->post('/logout');
+        $this->flushSession();
+
+        $this->actingAs($member)->get('/learn/1-1')
+            ->assertSee('✓ Solved')
+            ->assertSee('value="print"', false);
+
+        // Solved on the first try, so it counts as "on your own".
+        $row = $member->lessonExercises()->where('lesson', '1-1')->where('exercise', 1)->sole();
+        $this->assertNotNull($row->solved_at);
+        $this->assertNotNull($row->solo_at);
+        $this->assertFalse($row->withHelp());
+    }
+
+    public function test_each_member_sees_only_their_own_answers(): void
+    {
+        $this->actingAs(User::factory()->create(['track' => 'py']))
+            ->post('/learn/1-1/check/2', ['answers' => ['print', 'Cleared!']]);
+
+        $this->actingAs(User::factory()->create(['track' => 'py']))->get('/learn/1-1')
+            ->assertDontSee('value="Cleared!"', false)
+            ->assertDontSee('1 of 2 right');
+    }
+
+    public function test_solved_after_show_answer_is_marked_with_help(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->actingAs($member);
+
+        $this->post('/learn/1-1/check/1', ['answers' => ['Print']]);
+        $this->post('/learn/1-1/check/1', ['answers' => ['say']]);
+        $this->post('/learn/1-1/answer/1');
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+
+        $this->get('/learn/1-1')->assertSee('✓ Solved');
+
+        $row = $member->lessonExercises()->where('lesson', '1-1')->where('exercise', 1)->sole();
+        $this->assertSame(2, $row->wrong);
+        $this->assertNotNull($row->shown_at);
+        $this->assertNotNull($row->solved_at);
+        $this->assertNull($row->solo_at);
+        $this->assertTrue($row->withHelp());
+    }
+
+    /** Two wrong checks, Show answer, then the right check: solved with help. */
+    private function solveWithHelp(): void
+    {
+        $this->post('/learn/1-1/check/1', ['answers' => ['Print']]);
+        $this->post('/learn/1-1/check/1', ['answers' => ['say']]);
+        $this->post('/learn/1-1/answer/1');
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+    }
+
+    public function test_the_card_says_solved_with_help_and_offers_try_again(): void
+    {
+        $this->actingAs(User::factory()->create(['track' => 'py']));
+        $this->solveWithHelp();
+
+        $this->get('/learn/1-1')
+            ->assertSee('✓ Solved with help')
+            ->assertSee('try it again on your own')
+            ->assertSee('Try again on your own')
+            ->assertSee(route('learn.retry', ['1-1', 1]));
+    }
+
+    public function test_solving_on_your_own_offers_no_try_again(): void
+    {
+        $this->actingAs(User::factory()->create(['track' => 'py']));
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+
+        $this->get('/learn/1-1')
+            ->assertDontSee('Solved with help')
+            ->assertDontSee(route('learn.retry', ['1-1', 1]));
+
+        // Asking anyway changes nothing.
+        $this->post('/learn/1-1/retry/1')->assertRedirect('/learn/1-1#exercise-1');
+        $this->get('/learn/1-1')->assertSee('value="print"', false)->assertSee('All right. Well done!');
+    }
+
+    public function test_try_again_then_solving_on_your_own_counts_fully(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->actingAs($member);
+        $this->solveWithHelp();
+
+        // Try again: empty boxes, a fresh start, still solved (with help) until solved again.
+        $this->post('/learn/1-1/retry/1')->assertRedirect('/learn/1-1#exercise-1');
+        $page = $this->get('/learn/1-1')
+            ->assertSee('Fresh start')
+            ->assertSee('✓ Solved with help')
+            ->assertDontSee('value="print"', false)
+            ->assertDontSee('>Show answer<', false);
+        $this->assertStringContainsString('data-fresh', $page->getContent());
+
+        // Now solved without the answer.
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+        $this->get('/learn/1-1')
+            ->assertSee('All right. Well done!')
+            ->assertDontSee('Solved with help')
+            ->assertDontSee(route('learn.retry', ['1-1', 1]));
+
+        $row = $member->lessonExercises()->sole();
+        $this->assertNotNull($row->solo_at);
+        $this->assertNull($row->shown_at);
+        $this->assertSame(0, $row->wrong);
+        $this->assertFalse($row->withHelp());
+    }
+
+    public function test_show_answer_in_a_new_try_keeps_it_with_help(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->actingAs($member);
+        $this->solveWithHelp();
+        $this->post('/learn/1-1/retry/1');
+
+        // Wrong checks start again from 0, so Show answer needs 2 new ones.
+        $this->post('/learn/1-1/check/1', ['answers' => ['say']]);
+        $this->get('/learn/1-1')->assertDontSee('>Show answer<', false);
+        $this->post('/learn/1-1/check/1', ['answers' => ['say']]);
+        $this->get('/learn/1-1')->assertSee('>Show answer<', false);
+
+        $this->post('/learn/1-1/answer/1');
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+
+        $this->assertTrue($member->lessonExercises()->sole()->withHelp());
+    }
+
+    public function test_a_javascript_try_again_gets_the_fresh_card(): void
+    {
+        $this->actingAs(User::factory()->create(['track' => 'py']));
+        $this->solveWithHelp();
+
+        $html = $this->postJson('/learn/1-1/retry/1')->assertOk()->json('html');
+        $this->assertStringContainsString('data-fresh', $html);
+        $this->assertStringContainsString('Fresh start', $html);
+        $this->assertStringContainsString('name="answers[0]" value=""', $html);
+    }
+
+    public function test_try_again_follows_the_lesson_rules(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->post('/learn/1-2/retry/1')->assertRedirect('/learn');
+        $this->post('/learn/1-1/retry/9')->assertNotFound();
+        $this->post('/learn/1-1/retry/1')->assertRedirect('/learn/1-1#exercise-1');
+        $this->assertDatabaseCount('lesson_exercises', 0);
+    }
+
+    public function test_an_unknown_exercise_saves_nothing(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->post('/learn/1-1/check/9', ['answers' => ['x']])->assertNotFound();
+        $this->post('/learn/1-1/answer/1');   // too early: nothing to save
+
+        $this->assertDatabaseCount('lesson_exercises', 0);
+    }
+
+    public function test_the_lesson_page_loads_all_exercises_in_one_query(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $count = function () use ($member) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($member)->get('/learn/1-1')->assertOk();
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $queries;
+        };
+
+        $before = $count();
+        $this->actingAs($member)->post('/learn/1-1/check/1', ['answers' => ['print']]);
+        $this->actingAs($member)->post('/learn/1-1/check/2', ['answers' => ['print', 'x']]);
+
+        $this->assertSame($before, $count());
     }
 
     public function test_answers_must_be_short_text(): void

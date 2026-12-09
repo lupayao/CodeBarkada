@@ -45,7 +45,7 @@ class LearnController extends Controller
             'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
             // The fill-in-the-blank exercises, with what the member has typed and checked so far.
-            'exercises' => $codeBarkada->withExerciseProgress($request->session(), $lesson, $content['exercises']),
+            'exercises' => $codeBarkada->withExerciseProgress($request->user(), $lesson, $content['exercises']),
         ]);
     }
 
@@ -63,7 +63,7 @@ class LearnController extends Controller
             'answers.*' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $saved = $codeBarkada->submitExercise($request->session(), $lesson, $exercise, $request->user()->track, (array) $request->input('answers', []));
+        $saved = $codeBarkada->submitExercise($request->user(), $lesson, $exercise, (array) $request->input('answers', []));
         abort_if($saved === null, 404);
 
         return $this->exerciseReply($request, $codeBarkada, $lesson, $exercise);
@@ -78,7 +78,22 @@ class LearnController extends Controller
             return redirect()->route('learn.index')->with('status', 'That island is still ahead. Finish the lessons before it first.');
         }
 
-        $saved = $codeBarkada->revealExercise($request->session(), $lesson, $exercise, $request->user()->track);
+        $saved = $codeBarkada->revealExercise($request->user(), $lesson, $exercise);
+        abort_if($saved === null, 404);
+
+        return $this->exerciseReply($request, $codeBarkada, $lesson, $exercise);
+    }
+
+    /** "Try again on your own" (after solving with help): empty the boxes, then go back to that exercise. */
+    public function retry(Request $request, CodeBarkadaService $codeBarkada, string $lesson, int $exercise): RedirectResponse|JsonResponse
+    {
+        abort_unless($codeBarkada->lessonExists($lesson), 404);
+
+        if (! $codeBarkada->isLessonUnlocked($lesson, $codeBarkada->doneLessons($request->user()))) {
+            return redirect()->route('learn.index')->with('status', 'That island is still ahead. Finish the lessons before it first.');
+        }
+
+        $saved = $codeBarkada->retryExercise($request->user(), $lesson, $exercise);
         abort_if($saved === null, 404);
 
         return $this->exerciseReply($request, $codeBarkada, $lesson, $exercise);
@@ -101,7 +116,7 @@ class LearnController extends Controller
     }
 
     /**
-     * After Check or Show answer. Without JavaScript: reload the lesson page at that exercise.
+     * After Check, Show answer or Try again. Without JavaScript: reload the lesson page at that exercise.
      * With JavaScript, lesson.js asks for JSON: send the exercise card's new HTML for it to swap in.
      */
     private function exerciseReply(Request $request, CodeBarkadaService $codeBarkada, string $lesson, int $exercise): RedirectResponse|JsonResponse
@@ -112,7 +127,7 @@ class LearnController extends Controller
 
         return response()->json([
             'html' => view('learn.exercise', [
-                'exercise' => $codeBarkada->exerciseForPage($request->session(), $lesson, $exercise, $request->user()->track),
+                'exercise' => $codeBarkada->exerciseForPage($request->user(), $lesson, $exercise),
                 'slug' => $lesson,
             ])->render(),
         ]);

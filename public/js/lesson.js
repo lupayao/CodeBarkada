@@ -5,14 +5,14 @@
     var news = document.querySelector('[data-exercise-news]');
     if (!news || !window.fetch) return;
 
-    // 1. Check / Show answer: one listener on the whole page catches every exercise form,
+    // 1. Check / Show answer / Try again: one listener on the whole page catches every exercise form,
     //    including the fresh cards swapped in after a check.
     document.addEventListener('submit', function (event) {
         var form = event.target;
         if (!form.matches('form[data-exercise]')) return;
         event.preventDefault();
 
-        // Which button was pressed? Show answer sends the form to its own address (formaction).
+        // Which button was pressed? Show answer and Try again send the form to their own address (formaction).
         var button = event.submitter;
         var url = (button && button.getAttribute('formaction')) || form.action;
         form.querySelectorAll('button').forEach(function (b) { b.disabled = true; });   // no double clicks
@@ -55,9 +55,12 @@
         news.textContent = '';
         setTimeout(function () { news.textContent = text; }, 50);
 
-        // The cursor goes where it helps: the end of the first wrong box, or else the Check button.
+        // The cursor goes where it helps: the first box after "Try again", the end of the
+        // first wrong box, or else the Check button.
         var wrong = card.querySelector('[aria-invalid="true"]');
-        if (wrong) {
+        if (card.hasAttribute('data-fresh')) {
+            card.querySelector('.code-blank').focus();
+        } else if (wrong) {
             wrong.focus();
             wrong.setSelectionRange(wrong.value.length, wrong.value.length);
         } else {

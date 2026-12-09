@@ -97,6 +97,12 @@ class User extends Authenticatable
         return $this->hasMany(LessonProgress::class);
     }
 
+    /** This member's progress on every lesson exercise they have worked on. */
+    public function lessonExercises(): HasMany
+    {
+        return $this->hasMany(LessonExercise::class);
+    }
+
     /** The name to show on pages: the codename if chosen, otherwise the real name. */
     public function displayName(): string
     {

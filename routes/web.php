@@ -58,6 +58,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
                     ->where(['lesson' => '[0-9]+-[0-9]+', 'exercise' => '[0-9]+'])->name('learn.check');
                 Route::post('/learn/{lesson}/answer/{exercise}', [LearnController::class, 'answer'])
                     ->where(['lesson' => '[0-9]+-[0-9]+', 'exercise' => '[0-9]+'])->name('learn.answer');
+                // After solving with help: empty the boxes and try again without the answer.
+                Route::post('/learn/{lesson}/retry/{exercise}', [LearnController::class, 'retry'])
+                    ->where(['lesson' => '[0-9]+-[0-9]+', 'exercise' => '[0-9]+'])->name('learn.retry');
 
                 // The member's crew card as a PNG to post on social media.
                 Route::get('/card.png', [CrewCardController::class, 'download'])->name('card.download');

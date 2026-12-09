@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\LessonExercise;
 use App\Models\TypingResult;
 use App\Models\User;
 use App\Models\UserBadge;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -1440,38 +1440,65 @@ class CodeBarkadaService
     }
 
     /*
-     * A member's progress on each exercise is kept in their session for now
-     * (signing out clears it). Step 13d moves it into the database; only these
-     * functions will change then, not the controller or the page.
+     * A member's progress on each exercise is saved in the lesson_exercises table
+     * (one LessonExercise row per member per exercise), so it stays after signing out.
+     * A row is made on the first Check; before that the exercise starts fresh.
+     *
+     * "With help" (decided in Step 13d): an exercise solved after "Show answer" still counts
+     * as solved (solved_at), but only a solve without seeing the answer in that try sets solo_at.
+     * "Try again on your own" starts a new try: empty boxes, no wrong checks, shown_at cleared.
+     * So shown_at always means "Show answer was pressed in this try".
      */
 
-    private function exerciseSessionKey(string $slug, int $number): string
+    /** One exercise's saved progress as the page needs it, or a fresh start when there is no row yet. */
+    private function exerciseState(?LessonExercise $row): array
     {
-        return "lesson_exercises.{$slug}.{$number}";
+        return [
+            'answers' => $row?->answers ?? [],          // what the member typed, one per blank
+            'marks' => $row?->marks ?? [],              // the last check: true = right, one per blank
+            'last' => $row?->last,                      // what happened last: 'right', 'wrong', 'empty', 'shown' or 'retry'
+            'wrong' => $row?->wrong ?? 0,               // checks with a wrong box in this try (for "Show answer")
+            'solved' => $row?->solved_at !== null,      // every box right at least once, with or without help
+            'solo' => $row?->solo_at !== null,          // solved without seeing the answer
+            'withHelp' => $row?->withHelp() ?? false,   // solved, but only after "Show answer"
+            'shown' => $row?->shown_at !== null,        // "Show answer" pressed in this try
+            'canShowAnswer' => $row !== null && $this->mayShowAnswer($row),
+        ];
     }
 
-    /** One exercise's saved progress, or a fresh start. */
-    private function exerciseState(Session $session, string $slug, int $number): array
+    /**
+     * School rule: "Show answer" is offered after SHOW_ANSWER_AFTER wrong checks in this try,
+     * unless it was already shown or the exercise is solved in this try (or solved on your own).
+     */
+    private function mayShowAnswer(LessonExercise $row): bool
     {
-        return $session->get($this->exerciseSessionKey($slug, $number), []) + [
-            'answers' => [],    // what the member typed, one per blank
-            'marks' => [],      // the last check: true = right, one per blank
-            'last' => null,     // what happened last: 'right', 'wrong', 'empty' or 'shown'
-            'wrong' => 0,       // checks with a wrong box (for "Show answer")
-            'solved' => false,  // every box right at least once
-            'shown' => false,   // the member pressed "Show answer"
-        ];
+        return $row->solo_at === null
+            && $row->last !== 'right'
+            && $row->shown_at === null
+            && $this->canShowAnswer($row->wrong);
+    }
+
+    /** The member's row for one exercise; a new, unsaved one (starting now) if they haven't checked it yet. */
+    private function exerciseRow(User $member, string $slug, int $number): LessonExercise
+    {
+        return $member->lessonExercises()->firstOrNew(
+            ['lesson' => $slug, 'exercise' => $number],
+            ['started_at' => now(), 'wrong' => 0],
+        );
     }
 
     /**
      * The page's exercises, each with the member's progress added: every box gets
      * its value, a mark ('right', 'wrong', 'shown' or null) and a label for screen readers;
-     * plus what happened last, solved / shown, and whether "Show answer" is offered.
+     * plus what happened last, solved / with help / shown, and whether "Show answer" is offered.
+     * All of the lesson's rows are loaded in one query.
      */
-    public function withExerciseProgress(Session $session, string $slug, array $exercises): array
+    public function withExerciseProgress(User $member, string $slug, array $exercises): array
     {
-        return array_map(function (array $exercise) use ($session, $slug) {
-            $state = $this->exerciseState($session, $slug, $exercise['number']);
+        $rows = $member->lessonExercises()->where('lesson', $slug)->get()->keyBy('exercise');
+
+        return array_map(function (array $exercise) use ($rows) {
+            $state = $this->exerciseState($rows->get($exercise['number']));
 
             foreach ($exercise['lines'] as $l => $line) {
                 foreach ($line as $p => $piece) {
@@ -1497,8 +1524,12 @@ class CodeBarkadaService
                 'last' => $state['last'],
                 'right' => count(array_filter($state['marks'])),
                 'solved' => $state['solved'],
+                'solo' => $state['solo'],
+                'withHelp' => $state['withHelp'],
                 'shown' => $state['shown'],
-                'canShowAnswer' => ! $state['solved'] && ! $state['shown'] && $this->canShowAnswer($state['wrong']),
+                'canShowAnswer' => $state['canShowAnswer'],
+                // "Try again on your own" is offered once solved with help (not right after pressing it).
+                'canRetry' => $state['withHelp'] && $state['last'] !== 'retry',
             ];
         }, $exercises);
     }
@@ -1507,13 +1538,13 @@ class CodeBarkadaService
      * One exercise as the page shows it, with the member's progress. lesson.js swaps this
      * fresh card into the page after a check. Null if there is no such exercise.
      */
-    public function exerciseForPage(Session $session, string $slug, int $number, ?string $track): ?array
+    public function exerciseForPage(User $member, string $slug, int $number): ?array
     {
         if (! $this->lessonExists($slug)) {
             return null;
         }
 
-        $exercises = $this->withExerciseProgress($session, $slug, $this->lesson($slug, $track)['exercises']);
+        $exercises = $this->withExerciseProgress($member, $slug, $this->lesson($slug, $member->track)['exercises']);
 
         return $exercises[$number - 1] ?? null;
     }
@@ -1521,11 +1552,12 @@ class CodeBarkadaService
     /**
      * "Check": mark the answers and remember them. A check with a wrong box counts toward
      * "Show answer"; an empty check doesn't. Once solved, an exercise stays solved.
+     * The first solve sets solved_at; a solve without "Show answer" in this try also sets solo_at.
      * Returns the saved progress, or null if there is no such exercise.
      */
-    public function submitExercise(Session $session, string $slug, int $number, ?string $track, array $typed): ?array
+    public function submitExercise(User $member, string $slug, int $number, array $typed): ?array
     {
-        $result = $this->checkExercise($slug, $number, $track, $typed);
+        $result = $this->checkExercise($slug, $number, $member->track, $typed);
         if ($result === null) {
             return null;
         }
@@ -1536,36 +1568,63 @@ class CodeBarkadaService
         }
         $empty = trim(implode('', $answers)) === '';
 
-        $state = $this->exerciseState($session, $slug, $number);
-        $state['answers'] = $answers;
-        $state['marks'] = $empty ? [] : $result['marks'];
-        $state['last'] = $empty ? 'empty' : ($result['solved'] ? 'right' : 'wrong');
-        $state['wrong'] += $state['last'] === 'wrong' ? 1 : 0;
-        $state['solved'] = $state['solved'] || $result['solved'];
+        $row = $this->exerciseRow($member, $slug, $number);
+        $row->answers = $answers;
+        $row->marks = $empty ? [] : $result['marks'];
+        $row->last = $empty ? 'empty' : ($result['solved'] ? 'right' : 'wrong');
+        $row->wrong += $row->last === 'wrong' ? 1 : 0;
 
-        $session->put($this->exerciseSessionKey($slug, $number), $state);
+        if ($result['solved']) {
+            $row->solved_at ??= now();
+            if ($row->shown_at === null) {
+                $row->solo_at ??= now();
+            }
+        }
 
-        return $state;
+        $row->save();
+
+        return $this->exerciseState($row);
     }
 
     /**
      * "Show answer": fill the boxes with the lesson's answers, but only after enough wrong checks
      * (asking earlier changes nothing). Returns the saved progress, or null if there is no such exercise.
      */
-    public function revealExercise(Session $session, string $slug, int $number, ?string $track): ?array
+    public function revealExercise(User $member, string $slug, int $number): ?array
     {
-        $solution = $this->exerciseSolution($slug, $number, $track);
+        $solution = $this->exerciseSolution($slug, $number, $member->track);
         if ($solution === null) {
             return null;
         }
 
-        $state = $this->exerciseState($session, $slug, $number);
-        if (! $state['solved'] && $this->canShowAnswer($state['wrong'])) {
-            $state = array_merge($state, ['answers' => $solution, 'marks' => [], 'last' => 'shown', 'shown' => true]);
-            $session->put($this->exerciseSessionKey($slug, $number), $state);
+        $row = $this->exerciseRow($member, $slug, $number);
+        if ($row->exists && $this->mayShowAnswer($row)) {
+            $row->fill(['answers' => $solution, 'marks' => [], 'last' => 'shown', 'shown_at' => now()])->save();
         }
 
-        return $state;
+        return $this->exerciseState($row->exists ? $row : null);
+    }
+
+    /**
+     * "Try again on your own": after solving with help, start a new try with empty boxes.
+     * Solving it now without "Show answer" sets solo_at. Only for exercises solved with help
+     * (asking otherwise changes nothing). Returns the saved progress, or null if there is no such exercise.
+     */
+    public function retryExercise(User $member, string $slug, int $number): ?array
+    {
+        if ($this->exerciseSolution($slug, $number, $member->track) === null) {
+            return null;
+        }
+
+        $row = $this->exerciseRow($member, $slug, $number);
+        if ($row->exists && $row->withHelp()) {
+            $row->fill([
+                'answers' => [], 'marks' => [], 'last' => 'retry', 'wrong' => 0,
+                'started_at' => now(), 'shown_at' => null,
+            ])->save();
+        }
+
+        return $this->exerciseState($row->exists ? $row : null);
     }
 
     /* ----------------------------------------------------------------------

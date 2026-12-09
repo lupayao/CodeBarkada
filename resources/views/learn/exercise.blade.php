@@ -4,12 +4,14 @@
     Needs $exercise (from CodeBarkadaService::withExerciseProgress) and $slug (the lesson, e.g. "1-1").
     Pressing Enter in a box presses the form's first button, Check.
 --}}
-<form method="POST" action="{{ route('learn.check', [$slug, $exercise['number']]) }}" id="exercise-{{ $exercise['number'] }}" class="card p-3 mb-3" data-exercise>
+<form method="POST" action="{{ route('learn.check', [$slug, $exercise['number']]) }}" id="exercise-{{ $exercise['number'] }}" class="card p-3 mb-3" data-exercise @if ($exercise['last'] === 'retry') data-fresh @endif>
     @csrf
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
         <div class="kicker">Exercise {{ $exercise['number'] }} of {{ $exercise['total'] }}</div>
-        @if ($exercise['solved'])
+        @if ($exercise['solo'])
             <span class="badge tone-good">✓ Solved</span>
+        @elseif ($exercise['withHelp'])
+            <span class="badge tone-sky">✓ Solved with help</span>
         @elseif ($exercise['shown'])
             <span class="badge tone-sky">Answer shown</span>
         @endif
@@ -37,11 +39,18 @@
         'exercise-feedback mb-2',
         'tone-good' => $exercise['last'] === 'right',
         'tone-bad' => $exercise['last'] === 'wrong',
-        'tone-sky' => $exercise['last'] === 'shown',
+        'tone-sky' => in_array($exercise['last'], ['shown', 'retry'], true),
     ])>
         @switch ($exercise['last'])
             @case('right')
-                ✓ All right. Well done!
+                @if ($exercise['withHelp'])
+                    ✓ All right, solved with help. Later, try it again on your own to make it count fully.
+                @else
+                    ✓ All right. Well done!
+                @endif
+                @break
+            @case('retry')
+                Fresh start. Fill in the boxes without the answer, then press Check.
                 @break
             @case('wrong')
                 ✗ {{ $exercise['right'] }} of {{ $exercise['blanks'] }} right. Fix the red dashed boxes and check again.
@@ -69,6 +78,9 @@
         @if ($exercise['canShowAnswer'])
             {{-- formaction sends this same form to the "show answer" address instead --}}
             <button class="btn btn-outline-light" type="submit" formaction="{{ route('learn.answer', [$slug, $exercise['number']]) }}">Show answer</button>
+        @endif
+        @if ($exercise['canRetry'])
+            <button class="btn btn-outline-light" type="submit" formaction="{{ route('learn.retry', [$slug, $exercise['number']]) }}">🔁 Try again on your own</button>
         @endif
     </div>
 </form>
