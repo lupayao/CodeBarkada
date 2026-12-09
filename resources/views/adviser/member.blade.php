@@ -233,7 +233,82 @@
         @endif
     </div>
 
-    {{-- 6. Badges --}}
+    {{-- 6. Learning path: lessons, exercises (with help) and Check yourself first tries --}}
+    <div class="card p-4 mt-4" id="learning">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0">Learning path</h2>
+            @if ($learning['flagged'])
+                <span class="badge tone-coral">⚑ Worth a talk: {{ $learning['helpRate'] }}% solved with help</span>
+            @endif
+        </div>
+
+        @if ($learning['finished'] === 0 && $learning['solved'] === 0 && $learning['answered'] === 0)
+            <p class="text-body-secondary mb-0">No lessons started yet.</p>
+        @else
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Lessons finished</span>
+                    <span class="stat-value">{{ $learning['finished'] }}</span>
+                    <span class="small text-body-secondary d-block">of {{ $learning['total'] }}</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Exercises solved</span>
+                    <span class="stat-value">{{ $learning['solved'] }}</span>
+                    <span class="small text-body-secondary d-block">of {{ $learning['exercises'] }} · {{ $learning['withHelp'] }} with help</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Help rate</span>
+                    <span class="stat-value">{{ $learning['helpRate'] === null ? '–' : $learning['helpRate'].'%' }}</span>
+                    <span class="small text-body-secondary d-block">flagged above {{ $helpFlagPercent }}% (after {{ $helpFlagMinSolved }} solves)</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <span class="stat-label d-block">Quiz, first try</span>
+                    <span class="stat-value">{{ $learning['firstRight'] }}</span>
+                    <span class="small text-body-secondary d-block">right of {{ $learning['answered'] }} answered</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Lesson</th>
+                            <th scope="col">Finished</th>
+                            <th scope="col" class="text-end">Exercises</th>
+                            <th scope="col" class="text-end">Quiz, first try</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($learning['lessons'] as $lesson)
+                            <tr>
+                                <td><span class="text-body-secondary">{{ $lesson['label'] }}</span> {{ $lesson['title'] }}</td>
+                                <td class="text-nowrap">
+                                    @if ($lesson['finishedAt'])
+                                        {{ $lesson['finishedAt']->format('M j, Y') }}
+                                    @elseif ($lesson['started'])
+                                        <span class="text-body-secondary">In progress</span>
+                                    @else
+                                        <span class="text-body-secondary">Not started</span>
+                                    @endif
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    {{ $lesson['solved'] }} of {{ $lesson['exercises'] }}
+                                    @if ($lesson['withHelp'])
+                                        <span class="badge rounded-pill tone-sky ms-1">{{ $lesson['withHelp'] }} with help</span>
+                                    @endif
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    {{ $lesson['answered'] ? $lesson['firstRight'].' of '.$lesson['answered'] : '–' }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
+
+    {{-- 7. Badges --}}
     <div class="mt-4">
         @include('partials.badge-shelf')
     </div>

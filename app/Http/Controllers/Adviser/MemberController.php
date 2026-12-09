@@ -22,6 +22,12 @@ class MemberController extends Controller
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->with('typingResults')
+            // Counted in the same query, not one per member: lessons finished, exercises solved, solved only with help.
+            ->withCount([
+                'lessonProgress as lessons_done',
+                'lessonExercises as solved_count' => fn ($q) => $q->whereNotNull('solved_at'),
+                'lessonExercises as help_count' => fn ($q) => $q->whereNotNull('solved_at')->whereNull('solo_at'),
+            ])
             ->get();
 
         return view('adviser.members', [
@@ -29,6 +35,9 @@ class MemberController extends Controller
             'statuses' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->memberStatus($m)]),
             'bestWpm' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->bestTypingResult($m->typingResults)?->wpm]),
             'levels' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->typingLevel($m->typingResults)['reached']]),
+            // Lessons finished, help rate and its flag, from the counts above.
+            'learning' => $members->mapWithKeys(fn (User $m) => [$m->id => $codeBarkada->memberLearningSummary($m)]),
+            'lessonsTotal' => count($codeBarkada->lessonOrder()),
             'tracks' => $codeBarkada->tracks(),
             'grades' => $codeBarkada->grades(),
             'emailDomain' => config('codebarkada.email_domain'),
@@ -60,6 +69,10 @@ class MemberController extends Controller
             'member' => $member,
             'typing' => $codeBarkada->typingSummary($member->typingResults),
             'shelf' => $codeBarkada->badgeShelf($member),
+            // Lessons finished, exercises solved (and with help), quiz first tries, and the help-rate flag.
+            'learning' => $codeBarkada->memberLessonReport($member),
+            'helpFlagPercent' => CodeBarkadaService::HELP_FLAG_PERCENT,
+            'helpFlagMinSolved' => CodeBarkadaService::HELP_FLAG_MIN_SOLVED,
             'minAccuracy' => CodeBarkadaService::MIN_RANKED_ACCURACY,
             'status' => $codeBarkada->memberStatus($member),
             'tracks' => $codeBarkada->tracks(),

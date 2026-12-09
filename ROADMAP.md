@@ -132,7 +132,7 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     The server draws every step and hides all but one; the script only shows a different step and keeps
     `?step=N` in the address. Play and the speed choice stay hidden without JavaScript, and one `aria-live`
     area reads each step's note to screen readers.
-- **13d:** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
+- **13d (done):** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
   - **Decided:** an exercise solved after **Show answer** still counts, so the lesson can be finished, but it is
     marked **"with help"**. Solving it again later without opening the answer makes it "on your own".
   - **13d-1 (done):** exercise progress is saved in the database instead of the session (`lesson_exercises`:
@@ -149,7 +149,10 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     explanation stay on the server. The **first answer is saved for good** (`lesson_quiz_answers`: `first_choice`,
     `first_right`, `last_choice`) for the skill profile; a wrong answer can be tried again, and the explanation shows
     only after the right answer. It does **not** block finishing the lesson. `lesson.js` checks without reloading.
-  - **13d-4:** lesson progress on the adviser's Manage page, with each member's help rate (see Coding badges below).
+  - **13d-4 (done):** lesson progress for the adviser. Each member's Manage page has a **Learning path** card
+    (lessons finished, exercises solved and with help, help rate, quiz first tries, and a row per lesson), and the
+    All members table has **Lessons** and **Help rate** columns. Above 40% (after 4 solves) shows **⚑ Worth a talk**
+    (see Coding badges below).
 - **13e:** a Resources page and "Keep sailing" links at the end of every island.
   - **Resources page:** courses, online judges, the NOI.PH Discord, the NOI.PH tutorial, the video
     "Tutorial: Introduction to Competitive Programming" (where it fits is decided after the adviser watches it),
@@ -208,7 +211,8 @@ Combines everything into one picture per member.
   - **Help ceiling:** an island or lesson badge needs every exercise solved, with **at most 25% "with help"**.
     Over that, the lesson is still finished but the badge waits, and the shelf says which exercises to solve again
     on your own. Badges, once earned, are never taken away.
-  - **Adviser:** each member's help rate is shown, and anyone **above 40%** is flagged for a talk, not a penalty.
+  - **Adviser:** each member's help rate is shown, and anyone **above 40%** is flagged for a talk, not a penalty
+    (only after **at least 4 solved exercises**, so one early "Show answer" doesn't flag a beginner).
 - Coder-bot unlocks at certain ranks (colors and small accessories).
 
 ### Step 17: Coding exercises 🎯 *(the target of this roadmap)*

@@ -77,6 +77,8 @@
                             <th scope="col">Track</th>
                             <th scope="col" class="text-end">Highest level</th>
                             <th scope="col" class="text-end">Best WPM</th>
+                            <th scope="col" class="text-end">Lessons</th>
+                            <th scope="col" class="text-end">Help rate</th>
                             <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -96,6 +98,17 @@
                                 <td>{{ $tracks[$member->track]['name'] ?? '–' }}</td>
                                 <td class="text-end">{{ $levels[$member->id] ?: '–' }}</td>
                                 <td class="text-end">{{ $bestWpm[$member->id] ?? '–' }}</td>
+                                <td class="text-end text-nowrap">{{ $learning[$member->id]['done'] }} of {{ $lessonsTotal }}</td>
+                                <td class="text-end text-nowrap">
+                                    @if ($learning[$member->id]['helpRate'] === null)
+                                        –
+                                    @elseif ($learning[$member->id]['flagged'])
+                                        {{-- Flagged above 40% (after 4 solves): a talk, not a penalty --}}
+                                        <span class="badge rounded-pill tone-coral" title="Worth a talk">⚑ {{ $learning[$member->id]['helpRate'] }}%</span>
+                                    @else
+                                        {{ $learning[$member->id]['helpRate'] }}%
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge rounded-pill tone-{{ $statuses[$member->id]['tone'] }}">{{ $statuses[$member->id]['label'] }}</span>
                                 </td>

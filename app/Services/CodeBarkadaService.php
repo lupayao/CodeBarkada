@@ -1848,6 +1848,94 @@ class CodeBarkadaService
         return $this->nextLesson($this->doneLessons($member));
     }
 
+    /* ----------------------------------------------------------------------
+       Lesson progress for the adviser (Step 13d-4).
+       ---------------------------------------------------------------------- */
+
+    /** School rule: a help rate above this percent is flagged for the adviser (a talk, not a penalty). */
+    public const HELP_FLAG_PERCENT = 40;
+
+    /** School rule: no flag until this many exercises are solved, so one early "Show answer" doesn't flag a beginner. */
+    public const HELP_FLAG_MIN_SOLVED = 4;
+
+    /** Percent of solved exercises that were solved only with help (whole number), or null when nothing is solved yet. */
+    public function helpRate(int $solved, int $withHelp): ?int
+    {
+        return $solved === 0 ? null : (int) round($withHelp / $solved * 100);
+    }
+
+    /** Should the adviser see the "Worth a talk" flag? Only after enough solves, and above HELP_FLAG_PERCENT. */
+    public function isHelpFlagged(int $solved, int $withHelp): bool
+    {
+        return $solved >= self::HELP_FLAG_MIN_SOLVED && $this->helpRate($solved, $withHelp) > self::HELP_FLAG_PERCENT;
+    }
+
+    /**
+     * The All members table's lesson columns for one member: lessons finished, help rate and its flag.
+     * Reads the counts MemberController::index adds with withCount (lessons_done, solved_count, help_count),
+     * so the table runs no extra query per member.
+     */
+    public function memberLearningSummary(User $member): array
+    {
+        $solved = (int) $member->solved_count;
+        $withHelp = (int) $member->help_count;
+
+        return [
+            'done' => (int) $member->lessons_done,
+            'helpRate' => $this->helpRate($solved, $withHelp),
+            'flagged' => $this->isHelpFlagged($solved, $withHelp),
+        ];
+    }
+
+    /**
+     * One member's learning path for the adviser's Manage page: a row per lesson (finished date,
+     * exercises solved and with help, quiz questions right on the first try) and the totals,
+     * with the help rate and its flag. Three queries, however many lessons there are.
+     */
+    public function memberLessonReport(User $member): array
+    {
+        $finished = $member->lessonProgress()->get()->keyBy('lesson');
+        $exercises = $member->lessonExercises()->whereNotNull('solved_at')->get()->groupBy('lesson');
+        $answers = $member->lessonQuizAnswers()->get()->groupBy('lesson');
+
+        $lessons = [];
+        foreach ($this->lessonOrder() as $slug) {
+            $file = $this->lessonFile($slug);
+            $solved = $exercises->get($slug, collect());
+            $answered = $answers->get($slug, collect());
+
+            $lessons[] = [
+                'slug' => $slug,
+                'label' => str_replace('-', '.', $slug),              // "1-2" is shown as "1.2"
+                'title' => $file['title'],
+                'finishedAt' => $finished->get($slug)?->completed_at,
+                'started' => $solved->isNotEmpty() || $answered->isNotEmpty(),
+                'exercises' => count($file['exercises'] ?? []),
+                'solved' => $solved->count(),
+                'withHelp' => $solved->filter(fn ($row) => $row->withHelp())->count(),
+                'questions' => count($file['quiz'] ?? []),
+                'answered' => $answered->count(),
+                'firstRight' => $answered->where('first_right', true)->count(),
+            ];
+        }
+
+        $solved = array_sum(array_column($lessons, 'solved'));
+        $withHelp = array_sum(array_column($lessons, 'withHelp'));
+
+        return [
+            'lessons' => $lessons,
+            'finished' => count(array_filter(array_column($lessons, 'finishedAt'))),
+            'total' => count($lessons),
+            'solved' => $solved,
+            'withHelp' => $withHelp,
+            'exercises' => array_sum(array_column($lessons, 'exercises')),
+            'answered' => array_sum(array_column($lessons, 'answered')),
+            'firstRight' => array_sum(array_column($lessons, 'firstRight')),
+            'helpRate' => $this->helpRate($solved, $withHelp),
+            'flagged' => $this->isHelpFlagged($solved, $withHelp),
+        ];
+    }
+
     /* ======================================================================
        Crew card: the member's skill card (on Home and Profile, and as a PNG to post).
        ====================================================================== */
