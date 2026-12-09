@@ -163,18 +163,24 @@ class LeaderboardTest extends TestCase
             ->assertSee(route('typing.show'));
     }
 
-    public function test_the_grade_filter(): void
+    /** One board for everyone: no grade filter, no Grade column, and a younger member can rank above an older one. */
+    public function test_everyone_is_ranked_together_whatever_their_grade(): void
     {
-        $nine = User::factory()->create(['codename' => 'NinePro', 'grade' => '9']);
+        $seven = User::factory()->create(['codename' => 'SevenPro', 'grade' => '7']);
         $ten = User::factory()->create(['codename' => 'TenPro', 'grade' => '10']);
-        $this->saveTest($nine, 50, 95);
-        $this->saveTest($ten, 60, 95);
+        $this->saveTest($seven, 60, 95);
+        $this->saveTest($ten, 50, 95);
 
         $member = User::factory()->create();
 
-        $this->actingAs($member)->get('/leaderboard?grade=9')->assertSee('NinePro')->assertDontSee('TenPro');
-        // An unknown grade shows everyone.
-        $this->actingAs($member)->get('/leaderboard?grade=99')->assertSee('NinePro')->assertSee('TenPro');
+        $this->actingAs($member)->get('/leaderboard')
+            ->assertSee('Everyone sails on one board')
+            ->assertSeeInOrder(['SevenPro', 'TenPro'])
+            ->assertDontSee('All grades')
+            ->assertDontSee('<th scope="col">Grade</th>', false);
+
+        // An old link to a grade's board just shows everyone.
+        $this->actingAs($member)->get('/leaderboard?grade=10')->assertSee('SevenPro')->assertSee('TenPro');
     }
 
     // --- Typing results on the adviser pages ---

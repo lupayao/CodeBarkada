@@ -37,7 +37,7 @@
                 @if ($step)
                     <h2 class="h4 mb-2"><span class="lesson-num">1</span>▶ Watch it run</h2>
                     <p class="text-body-secondary">Press <b>Step</b> to run the program one line at a time. The yellow line has just run; the boxes and the output show what it did.</p>
-                    @include('learn.tracer', ['example' => $lesson['example'], 'step' => $step, 'slug' => $lesson['slug']])
+                    @include('learn.tracer', ['example' => $lesson['example'], 'steps' => $lesson['trace'], 'current' => $step['number'], 'slug' => $lesson['slug']])
                 @else
                     <h2 class="h4 mb-3"><span class="lesson-num">1</span>See it in code</h2>
                     <div class="row g-3">
@@ -138,4 +138,5 @@
 
 @push('scripts')
     <script src="{{ asset('js/lesson.js') }}" defer></script>
+    <script src="{{ asset('js/tracer.js') }}" defer></script>
 @endpush

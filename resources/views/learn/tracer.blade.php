@@ -1,73 +1,35 @@
 {{--
     ▶ Watch it run: the lesson's example, one step at a time (Step 13c).
     learn/lesson.blade.php includes it. Needs $example (the lesson's example: file name and lines),
-    $step (one step from CodeBarkadaService::traceStep) and $slug (the lesson, e.g. "1-2").
-    The buttons are plain links (?step=3#watch), so the player works without JavaScript.
---}}
-<div class="row g-3">
-    {{-- The code: the line that has just run is highlighted --}}
-    <div class="col-md-7">
-        <div class="code-panel h-100">
-            <div class="code-panel-head">{{ $example['file'] }}</div>
-            <pre class="code-lines tracer-code"><code>@foreach ($example['lines'] as $line)<span @class(['code-line', 'is-running' => $loop->iteration === $step['line']])>{{ $line }}</span>@endforeach</code></pre>
-        </div>
-    </div>
+    $steps (every step, from CodeBarkadaService::traceSteps), $current (the step to show) and $slug (e.g. "1-2").
 
-    <div class="col-md-5 d-flex flex-column gap-3">
-        {{-- Variables: one labeled box each. A box this step changed gets a yellow border, with its old value crossed out. --}}
-        <div class="code-panel">
-            <div class="code-panel-head">Variables</div>
-            <div class="tracer-boxes">
-                @forelse ($step['boxes'] as $box)
-                    <div @class(['tracer-box', 'is-changed' => $box['changed']])>
-                        <div class="tracer-box-name">{{ $box['name'] }}@if ($box['changed'])<span class="visually-hidden"> (just changed)</span>@endif</div>
-                        <div class="tracer-box-value">@if ($box['was'] !== null)<s class="tracer-was"><span class="visually-hidden">was </span>{{ $box['was'] }}</s><span class="visually-hidden">, now</span> @endif{{ $box['value'] }}</div>
-                    </div>
-                @empty
-                    <p class="tracer-empty">No variables yet.</p>
-                @endforelse
+    Every step is drawn here, and all but the current one are hidden. Without JavaScript the
+    buttons are plain links that reload the page at another step. With JavaScript, public/js/tracer.js
+    just shows a different step, so nothing reloads, and it adds Play / Pause and a speed choice.
+--}}
+<div class="tracer" data-current="{{ $current }}">
+    @foreach ($steps as $step)
+        <div class="tracer-step" data-step="{{ $step['number'] }}" @if ($step['number'] !== $current) hidden @endif>
+            @include('learn.tracer-step', ['example' => $example, 'step' => $step, 'slug' => $slug])
+        </div>
+    @endforeach
+
+    {{-- Play / Pause and the speed. Hidden until tracer.js shows them, so a page without
+         JavaScript has no buttons that do nothing. The numbers are milliseconds per step. --}}
+    <div class="tracer-player" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top">
+            <button type="button" class="btn btn-primary" data-tracer-play>▶ Play</button>
+            <div class="btn-group tracer-speed" role="group" aria-label="Speed">
+                <input type="radio" class="btn-check" name="tracer-speed" id="tracer-speed-slow" value="2000" autocomplete="off">
+                <label class="btn btn-outline-light" for="tracer-speed-slow">Slow</label>
+                <input type="radio" class="btn-check" name="tracer-speed" id="tracer-speed-normal" value="1200" autocomplete="off" checked>
+                <label class="btn btn-outline-light" for="tracer-speed-normal">Normal</label>
+                <input type="radio" class="btn-check" name="tracer-speed" id="tracer-speed-fast" value="600" autocomplete="off">
+                <label class="btn btn-outline-light" for="tracer-speed-fast">Fast</label>
             </div>
         </div>
-
-        {{-- Output so far: a line printed by this step is highlighted --}}
-        <div class="code-panel flex-grow-1">
-            <div class="code-panel-head">Output</div>
-            @if ($step['output'])
-                <pre class="code-output tracer-output">@foreach ($step['output'] as $printed)<span @class(['is-new' => $loop->last && $step['printed']])>{{ $printed }}</span>@endforeach</pre>
-            @else
-                <p class="tracer-empty">Nothing printed yet.</p>
-            @endif
-        </div>
     </div>
-</div>
 
-{{-- What this step did, in words. aria-live: screen readers read it out when it changes (Step 13c-2). --}}
-<div class="tracer-note mt-3" aria-live="polite">
-    @if ($step['number'] === 0)
-        <div class="kicker">Ready</div>
-        <p class="mb-0">Nothing has run yet. Press <b>Step ▶</b> to run the first line.</p>
-    @else
-        <div class="kicker">Step {{ $step['number'] }} of {{ $step['total'] }} · line {{ $step['line'] }}</div>
-        <p class="mb-0">{!! $step['note'] !!}</p>
-        @if ($step['forward'] === null)
-            <p class="mb-0 mt-2 fw-bold text-success-emphasis">✓ The program has finished. Press <b>Restart</b> to watch it again.</p>
-        @endif
-    @endif
-</div>
-
-{{-- Restart / Back / Step. A button that can't be used (Back at the start, Step at the end) is turned off. --}}
-<div class="d-flex flex-wrap gap-2 mt-3">
-    @if ($step['back'] !== null)
-        <a class="btn btn-outline-light" href="{{ route('learn.show', $slug) }}#watch">↺ Restart</a>
-        <a class="btn btn-outline-light" href="{{ route('learn.show', ['lesson' => $slug, 'step' => $step['back']]) }}#watch">◀ Back</a>
-    @else
-        <a class="btn btn-outline-light disabled" role="button" aria-disabled="true">↺ Restart</a>
-        <a class="btn btn-outline-light disabled" role="button" aria-disabled="true">◀ Back</a>
-    @endif
-
-    @if ($step['forward'] !== null)
-        <a class="btn btn-primary" href="{{ route('learn.show', ['lesson' => $slug, 'step' => $step['forward']]) }}#watch">Step ▶</a>
-    @else
-        <a class="btn btn-primary disabled" role="button" aria-disabled="true">Step ▶</a>
-    @endif
+    {{-- Hidden from sight; tracer.js puts each new step's note here so screen readers say it. --}}
+    <p class="visually-hidden" aria-live="polite" data-tracer-news></p>
 </div>

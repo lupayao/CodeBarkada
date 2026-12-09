@@ -6,20 +6,11 @@
     <div class="mb-4">
         <span class="kicker">Typing</span>
         <h1 class="mt-2">Leaderboard</h1>
+        <p class="mb-1"><b>Everyone sails on one board: same levels, same rules, any grade.</b></p>
         <p class="text-body-secondary mb-0">
             Ranked by the highest level passed, then by best speed. Only tests with at least {{ $minAccuracy }}% accuracy count.
         </p>
     </div>
-
-    {{-- Grade filter: plain links, so it works without JavaScript --}}
-    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Filter by grade">
-        <a href="{{ route('leaderboard') }}" @class(['btn btn-sm', 'btn-primary' => ! $grade, 'btn-outline-light' => $grade])
-           @if (! $grade) aria-current="page" @endif>All grades</a>
-        @foreach ($grades as $g)
-            <a href="{{ route('leaderboard', ['grade' => $g]) }}" @class(['btn btn-sm', 'btn-primary' => $grade === $g, 'btn-outline-light' => $grade !== $g])
-               @if ($grade === $g) aria-current="page" @endif>Grade {{ $g }}</a>
-        @endforeach
-    </nav>
 
     {{-- Your own rank, even when you're not in the top rows --}}
     @if (auth()->user()->isMember())
@@ -34,7 +25,7 @@
                 </div>
             @else
                 <div>
-                    <div class="fw-bold">You're not ranked yet{{ $grade ? ' in Grade '.$grade : '' }}</div>
+                    <div class="fw-bold">You're not ranked yet</div>
                     <div class="small text-body-secondary">Finish a typing test with at least {{ $minAccuracy }}% accuracy to join the board.</div>
                 </div>
                 <a class="btn btn-primary btn-sm ms-auto" href="{{ route('typing.show') }}">Take a test</a>
@@ -44,7 +35,7 @@
 
     <div class="card p-4">
         @if ($board['rows']->isEmpty())
-            <p class="text-body-secondary mb-0">No one is ranked yet{{ $grade ? ' in Grade '.$grade : '' }}. Be the first!</p>
+            <p class="text-body-secondary mb-0">No one is ranked yet. Be the first!</p>
         @else
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -52,7 +43,6 @@
                         <tr>
                             <th scope="col">Rank</th>
                             <th scope="col">Member</th>
-                            <th scope="col">Grade</th>
                             <th scope="col" class="text-end">Highest level</th>
                             <th scope="col" class="text-end">Best WPM</th>
                             <th scope="col" class="text-end">Accuracy</th>
@@ -79,7 +69,6 @@
                                         </span>
                                     </span>
                                 </td>
-                                <td>{{ $row['member']->grade ?? '–' }}</td>
                                 <td class="text-end fw-bold">{{ $row['level'] }}</td>
                                 <td class="text-end">{{ $row['best']->wpm }}</td>
                                 <td class="text-end">{{ $row['best']->accuracy }}%</td>

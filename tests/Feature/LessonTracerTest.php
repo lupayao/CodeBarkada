@@ -106,48 +106,94 @@ class LessonTracerTest extends TestCase
         }
     }
 
+    /**
+     * The page draws every step and hides all but one (so tracer.js can switch steps without reloading).
+     * Returns the HTML of the one step that is not hidden, and checks there is exactly one.
+     */
+    private function visibleStep(string $page): string
+    {
+        $dom = \Dom\HTMLDocument::createFromString($page, LIBXML_NOERROR);
+        $visible = $dom->querySelectorAll('.tracer-step:not([hidden])');
+        $this->assertCount(1, $visible, 'Exactly one step of the tracer should be visible.');
+
+        return $dom->saveHtml($visible->item(0));
+    }
+
+    public function test_the_page_draws_every_step_and_shows_only_one(): void
+    {
+        $page = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=2')->assertOk()->getContent();
+
+        // Steps 0 to 4 are all in the page; only step 2 is visible.
+        $this->assertSame(5, substr_count($page, 'class="tracer-step"'));
+        $this->assertStringContainsString('<div class="tracer" data-current="2">', $page);
+        $this->assertStringContainsString('data-step="2">', $this->visibleStep($page));
+    }
+
+    /** Play / Pause need tracer.js, so they start hidden: a page without JavaScript has no buttons that do nothing. */
+    public function test_the_play_controls_start_hidden_and_tracer_js_is_loaded(): void
+    {
+        $page = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2')->assertOk()->getContent();
+        $dom = \Dom\HTMLDocument::createFromString($page, LIBXML_NOERROR);
+
+        $player = $dom->querySelector('.tracer-player');
+        $this->assertNotNull($player);
+        $this->assertTrue($player->hasAttribute('hidden'));
+        $this->assertNotNull($player->querySelector('button[data-tracer-play]'));
+        $this->assertSame('1200', $player->querySelector('input[name="tracer-speed"]:checked')->getAttribute('value'));
+
+        // One place for screen readers to hear each step's note (not one per step).
+        $this->assertCount(1, $dom->querySelectorAll('.tracer [aria-live]'));
+        $this->assertStringContainsString(asset('js/tracer.js'), $page);
+    }
+
     public function test_the_page_starts_at_step_0(): void
     {
-        $this->actingAs($this->memberOnLesson2())->get('/learn/1-2')
+        $page = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2')
             ->assertOk()
             ->assertSee('Watch it run')
-            ->assertSee('Nothing has run yet')
-            ->assertSee('No variables yet')
-            ->assertSee('Nothing printed yet')
-            ->assertDontSee('is-running')
-            ->assertSee(route('learn.show', ['lesson' => '1-2', 'step' => 1]).'#watch', false)
-            // Restart and Back are turned off at the start: no link back to step 0 yet.
-            ->assertDontSee(route('learn.show', '1-2').'#watch', false);
+            ->getContent();
+        $step = $this->visibleStep($page);
+
+        $this->assertStringContainsString('Nothing has run yet', $step);
+        $this->assertStringContainsString('No variables yet', $step);
+        $this->assertStringContainsString('Nothing printed yet', $step);
+        $this->assertStringNotContainsString('is-running', $step);
+        $this->assertStringContainsString(e(route('learn.show', ['lesson' => '1-2', 'step' => 1])).'#watch', $step);
+        // Restart and Back are turned off at the start: no link back to step 0 yet.
+        $this->assertStringNotContainsString(route('learn.show', '1-2').'#watch', $step);
     }
 
     public function test_the_page_shows_the_step_in_the_address(): void
     {
-        $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=3')
-            ->assertOk()
-            ->assertSee('Step 3 of 4 · line 3')
-            ->assertSee('<span class="code-line is-running">members = members + 1</span>', false)
-            ->assertSee('The right side runs first')
-            ->assertSee('<span class="visually-hidden">was </span>24</s>', false)
-            ->assertSee(route('learn.show', ['lesson' => '1-2', 'step' => 2]).'#watch', false)
-            ->assertSee(route('learn.show', ['lesson' => '1-2', 'step' => 4]).'#watch', false)
-            ->assertSee(route('learn.show', '1-2').'#watch', false);
+        $page = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=3')->assertOk()->getContent();
+        $step = $this->visibleStep($page);
+
+        $this->assertStringContainsString('Step 3 of 4 · line 3', $step);
+        $this->assertStringContainsString('<span class="code-line is-running">members = members + 1</span>', $step);
+        $this->assertStringContainsString('The right side runs first', $step);
+        $this->assertStringContainsString('<span class="visually-hidden">was </span>24</s>', $step);
+        $this->assertStringContainsString(e(route('learn.show', ['lesson' => '1-2', 'step' => 2])).'#watch" data-go="2"', $step);
+        $this->assertStringContainsString(e(route('learn.show', ['lesson' => '1-2', 'step' => 4])).'#watch" data-go="4"', $step);
+        $this->assertStringContainsString(route('learn.show', '1-2').'#watch" data-go="0"', $step);
     }
 
     public function test_the_last_step_shows_the_output_and_turns_step_off(): void
     {
-        $this->actingAs($this->memberOnLesson2('cpp'))->get('/learn/1-2?step=99')
+        $page = $this->actingAs($this->memberOnLesson2('cpp'))->get('/learn/1-2?step=99')
             ->assertOk()
-            ->assertSee('Step 6 of 6 · line 10')
-            ->assertSee('The program has finished')
-            // The output panel (not the exercise's "It should print" panel, which has the same text).
-            ->assertSee('<pre class="code-output tracer-output"><span class="">PSHS Caraga has 25 members</span></pre>', false)
-            ->assertDontSee('step=7');
+            ->assertDontSee('step=7')
+            ->getContent();
+        $step = $this->visibleStep($page);
+
+        $this->assertStringContainsString('Step 6 of 6 · line 10', $step);
+        $this->assertStringContainsString('The program has finished', $step);
+        $this->assertStringContainsString('<pre class="code-output tracer-output"><span class="">PSHS Caraga has 25 members</span></pre>', $step);
     }
 
     public function test_a_step_that_is_not_a_number_shows_step_0(): void
     {
-        $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=abc')
-            ->assertOk()
-            ->assertSee('Nothing has run yet');
+        $page = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=abc')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Nothing has run yet', $this->visibleStep($page));
     }
 }

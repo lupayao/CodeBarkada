@@ -39,8 +39,9 @@ class LearnController extends Controller
         $content = $codeBarkada->lesson($lesson, $request->user()->track);
 
         return view('learn.lesson', [
+            // Includes 'trace': every step of ▶ Watch it run (the page draws them all and shows one).
             'lesson' => $content,
-            // ▶ Watch it run: the step in the address (?step=3), or step 0. Null if the lesson has no trace.
+            // ▶ Watch it run: the step to show first, from the address (?step=3), or step 0. Null if the lesson has no trace.
             'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
             // The fill-in-the-blank exercises, with what the member has typed and checked so far.

@@ -1,7 +1,7 @@
 # CodeBarkada Hub Roadmap
 
 The plan from the first sign-in page to **coding exercises built around the competitions our members join**.
-Last updated: December 3, 2026.
+Last updated: December 9, 2026.
 
 **How we work** (from CLAUDE.md): every step starts with a short plan and waits for an OK, is built in small pieces,
 comes with tests (`php artisan test`), is checked at phone width (about 390px), and is committed before the next step starts.
@@ -67,7 +67,8 @@ The login page names three: **ICSC, NOI.PH and HKICO**. What we know about each,
 
 ### Step 12: Typing results for the adviser, plus the leaderboard
 - Typing summary on each member's Manage page, "Best WPM" column, Typing card on the dashboard.
-- `/leaderboard` for members and the adviser: codenames only (no real names), grade filter, "your rank", sail-colored medals for the top 3.
+- `/leaderboard` for members and the adviser: codenames only (no real names), "your rank", sail-colored medals for the top 3.
+  Everyone is ranked on one board, whatever their grade (the grade filter and Grade column were removed in December 2026).
 
 ### Step 12b: Endless typing levels
 - Level 1, 2, 3, … with no top. Each passage is generated new, so it never repeats.
@@ -127,7 +128,10 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
   that its prints add up to the example's output.
   - **13c-1 (done):** the tracer without JavaScript: highlighted line, variable boxes (old value crossed out),
     output so far, a note per step, and Restart / Back / Step links (`?step=3#watch`). Traces for lessons 1.1 and 1.2.
-  - **13c-2:** `public/js/tracer.js`: steps without reloading, ▶ Play / ⏸ Pause, Slow / Normal / Fast.
+  - **13c-2 (done):** `public/js/tracer.js`: steps without reloading, ▶ Play / ⏸ Pause, Slow / Normal / Fast.
+    The server draws every step and hides all but one; the script only shows a different step and keeps
+    `?step=N` in the address. Play and the speed choice stay hidden without JavaScript, and one `aria-live`
+    area reads each step's note to screen readers.
 - **13d:** quiz, finishing a lesson only after its exercises (save exercise progress in the database instead of the
   session; decide whether an exercise solved after "Show answer" counts), lesson progress on the adviser's Manage page.
 - **13e:** a Resources page (courses, NOI.PH tutorial and past problems, online judges, the free Competitive Programmer's
@@ -211,6 +215,8 @@ Contest-style problems: read input, print output, pass the tests.
 - Database changes only through new migrations. Never edit one that has already run.
 - Load relationships with `with()` / `load()` so a page never runs one query per row (tested for the dashboard).
 - Members' real names, birthdays and addresses are seen only by the member and the adviser, **never** on leaderboards or scoreboards.
+- Leaderboards and scoreboards rank **everyone together**: no grade filters, no grade column, no separate boards by grade.
+  Same levels and same rules for all, so ranks reward real skill. (The adviser's own grade tools, like the dashboard breakdown, stay.)
 - Balangay colors from the CSS variables only. Every text color pair must reach 4.5:1 contrast.
 - Pages must still work with JavaScript off.
 
