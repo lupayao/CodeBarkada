@@ -27,7 +27,10 @@
                 if (!response.ok || type.indexOf('json') === -1) throw new Error('not a card');
                 return response.json();
             })
-            .then(function (data) { swap(form, data.html); })
+            .then(function (data) {
+                var opened = swapFinish(data.finish);
+                swap(form, data.html, opened);
+            })
             .catch(function () {
                 // Something unexpected (signed out, lesson locked, ...): send the form the normal way,
                 // so the server's own page explains what happened.
@@ -36,8 +39,23 @@
             });
     });
 
-    // 2. Put the server's fresh card where the old one was.
-    function swap(form, html) {
+    // 2. The finish card at the end of the lesson: put the server's fresh one in.
+    //    Gives back true when its "I've finished" button has just appeared (the last exercise was solved).
+    function swapFinish(html) {
+        var old = document.querySelector('[data-lesson-finish]');
+        if (!old || !html) return false;
+
+        var holder = document.createElement('div');
+        holder.innerHTML = html.trim();
+        var fresh = holder.firstElementChild;
+        var opened = !old.querySelector('form') && !!fresh.querySelector('form');
+        old.replaceWith(fresh);
+
+        return opened;
+    }
+
+    // 3. Put the server's fresh exercise card where the old one was.
+    function swap(form, html, opened) {
         // Hints that were open stay open.
         var open = [];
         form.querySelectorAll('details').forEach(function (d, i) { if (d.open) open.push(i); });
@@ -52,6 +70,7 @@
 
         // Screen readers say the result. Emptying first makes them repeat a message that hasn't changed.
         var text = card.querySelector('.exercise-feedback').textContent.replace(/\s+/g, ' ').trim();
+        if (opened) text += ' Every exercise is solved: you can now finish the lesson at the bottom of the page.';
         news.textContent = '';
         setTimeout(function () { news.textContent = text; }, 50);
 
@@ -68,7 +87,7 @@
         }
     }
 
-    // 3. Once a marked box is changed, its old green/red mark no longer applies.
+    // 4. Once a marked box is changed, its old green/red mark no longer applies.
     document.addEventListener('input', function (event) {
         var box = event.target;
         if (!box.classList || !box.classList.contains('code-blank')) return;

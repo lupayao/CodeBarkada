@@ -37,6 +37,8 @@ class LearnController extends Controller
         }
 
         $content = $codeBarkada->lesson($lesson, $request->user()->track);
+        // The fill-in-the-blank exercises, with what the member has typed and checked so far.
+        $exercises = $codeBarkada->withExerciseProgress($request->user(), $lesson, $content['exercises']);
 
         return view('learn.lesson', [
             // Includes 'trace': every step of ▶ Watch it run (the page draws them all and shows one).
@@ -44,8 +46,9 @@ class LearnController extends Controller
             // ▶ Watch it run: the step to show first, from the address (?step=3), or step 0. Null if the lesson has no trace.
             'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
-            // The fill-in-the-blank exercises, with what the member has typed and checked so far.
-            'exercises' => $codeBarkada->withExerciseProgress($request->user(), $lesson, $content['exercises']),
+            'exercises' => $exercises,
+            // The finish card: how many exercises are solved, and whether the lesson can be finished.
+            'finish' => $codeBarkada->lessonFinishState($exercises),
         ]);
     }
 
@@ -99,13 +102,23 @@ class LearnController extends Controller
         return $this->exerciseReply($request, $codeBarkada, $lesson, $exercise);
     }
 
-    /** "Finish lesson": save it, then sail on to the next lesson (or back to the map). */
+    /**
+     * "Finish lesson": save it, then sail on to the next lesson (or back to the map).
+     * Only once every exercise is solved; a lesson finished before stays finished.
+     */
     public function finish(Request $request, CodeBarkadaService $codeBarkada, string $lesson): RedirectResponse
     {
         abort_unless($codeBarkada->lessonExists($lesson), 404);
 
-        if (! $codeBarkada->isLessonUnlocked($lesson, $codeBarkada->doneLessons($request->user()))) {
+        $done = $codeBarkada->doneLessons($request->user());
+
+        if (! $codeBarkada->isLessonUnlocked($lesson, $done)) {
             return redirect()->route('learn.index')->with('status', 'That island is still ahead. Finish the lessons before it first.');
+        }
+
+        if (! in_array($lesson, $done, true) && ! $codeBarkada->canFinishLesson($request->user(), $lesson)) {
+            return redirect()->to(route('learn.show', $lesson).'#practice')
+                ->with('status', 'Solve every exercise first, then you can finish the lesson.');
         }
 
         $next = $codeBarkada->finishLesson($request->user(), $lesson);
@@ -117,7 +130,8 @@ class LearnController extends Controller
 
     /**
      * After Check, Show answer or Try again. Without JavaScript: reload the lesson page at that exercise.
-     * With JavaScript, lesson.js asks for JSON: send the exercise card's new HTML for it to swap in.
+     * With JavaScript, lesson.js asks for JSON: send the new HTML of the exercise card ('html')
+     * and of the finish card at the end of the lesson ('finish'), for it to swap in.
      */
     private function exerciseReply(Request $request, CodeBarkadaService $codeBarkada, string $lesson, int $exercise): RedirectResponse|JsonResponse
     {
@@ -125,10 +139,19 @@ class LearnController extends Controller
             return redirect()->to(route('learn.show', $lesson).'#exercise-'.$exercise);
         }
 
+        $member = $request->user();
+        $content = $codeBarkada->lesson($lesson, $member->track);
+        $exercises = $codeBarkada->withExerciseProgress($member, $lesson, $content['exercises']);
+
         return response()->json([
             'html' => view('learn.exercise', [
-                'exercise' => $codeBarkada->exerciseForPage($request->user(), $lesson, $exercise),
+                'exercise' => $exercises[$exercise - 1],
                 'slug' => $lesson,
+            ])->render(),
+            'finish' => view('learn.finish', [
+                'lesson' => $content,
+                'finished' => in_array($lesson, $codeBarkada->doneLessons($member), true),
+                'finish' => $codeBarkada->lessonFinishState($exercises),
             ])->render(),
         ]);
     }

@@ -1534,20 +1534,6 @@ class CodeBarkadaService
         }, $exercises);
     }
 
-    /**
-     * One exercise as the page shows it, with the member's progress. lesson.js swaps this
-     * fresh card into the page after a check. Null if there is no such exercise.
-     */
-    public function exerciseForPage(User $member, string $slug, int $number): ?array
-    {
-        if (! $this->lessonExists($slug)) {
-            return null;
-        }
-
-        $exercises = $this->withExerciseProgress($member, $slug, $this->lesson($slug, $member->track)['exercises']);
-
-        return $exercises[$number - 1] ?? null;
-    }
 
     /**
      * "Check": mark the answers and remember them. A check with a wrong box counts toward
@@ -1700,7 +1686,34 @@ class CodeBarkadaService
     }
 
     /**
+     * The finish card's numbers, from the page's exercises (withExerciseProgress), so no extra query:
+     * how many exercises, how many solved, how many of those only with help, and whether the
+     * lesson can be finished. School rule (Step 13d): every exercise must be solved; solved with
+     * help counts. A lesson without exercises can always be finished.
+     */
+    public function lessonFinishState(array $exercises): array
+    {
+        $solved = array_filter($exercises, fn (array $e) => $e['solved']);
+
+        return [
+            'total' => count($exercises),
+            'solved' => count($solved),
+            'withHelp' => count(array_filter($solved, fn (array $e) => $e['withHelp'])),
+            'canFinish' => count($solved) === count($exercises),
+        ];
+    }
+
+    /** The same rule as lessonFinishState(), for one member and lesson (used when "Finish" is pressed). */
+    public function canFinishLesson(User $member, string $slug): bool
+    {
+        $exercises = $this->withExerciseProgress($member, $slug, $this->lesson($slug, $member->track)['exercises']);
+
+        return $this->lessonFinishState($exercises)['canFinish'];
+    }
+
+    /**
      * Mark a lesson as finished (only once) and say where to go next.
+     * The controller checks canFinishLesson() first.
      * Returns the next lesson's slug, or null when there is no next lesson yet.
      */
     public function finishLesson(User $member, string $slug): ?string

@@ -140,7 +140,11 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     stays after signing out. "With help" = `solved_at` set and no `solo_at`; the card says **✓ Solved with help**
     and offers **🔁 Try again on your own** (empty boxes, wrong checks back to 0, `shown_at` cleared). Solving it
     then without Show answer sets `solo_at`.
-  - **13d-2:** finishing a lesson only after all its exercises are solved. **13d-3:** the Check yourself quiz.
+  - **13d-2 (done):** a lesson can be finished only after all its exercises are solved (with help counts; a lesson
+    without exercises can always be finished, and lessons finished before this rule stay finished). The finish card
+    (`learn/finish.blade.php`) says "1 of 2 exercises solved" until then, and `lesson.js` swaps in a fresh one after
+    every check, so the button appears as soon as the last exercise is solved.
+  - **13d-3:** the Check yourself quiz.
   - **13d-4:** lesson progress on the adviser's Manage page, with each member's help rate (see Coding badges below).
 - **13e:** a Resources page and "Keep sailing" links at the end of every island.
   - **Resources page:** courses, online judges, the NOI.PH Discord, the NOI.PH tutorial, the video

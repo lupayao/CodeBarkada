@@ -97,24 +97,8 @@
                 </div>
             </section>
 
-            {{-- Finish, or move on if already finished --}}
-            <div class="card p-4">
-                @if ($finished)
-                    <p class="mb-3 text-success-emphasis fw-bold">✓ You finished this lesson.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        @if ($lesson['next'])
-                            <a class="btn btn-primary" href="{{ route('learn.show', $lesson['next']) }}">Next lesson →</a>
-                        @endif
-                        <a class="btn btn-outline-light" href="{{ route('learn.index') }}">Back to the map</a>
-                    </div>
-                @else
-                    <form method="POST" action="{{ route('learn.finish', $lesson['slug']) }}" class="m-0">
-                        @csrf
-                        <p class="mb-3">Read everything above? Mark the lesson finished to open the next one.</p>
-                        <button class="btn btn-primary" type="submit">I've finished this lesson ✓</button>
-                    </form>
-                @endif
-            </div>
+            {{-- Finish (once every exercise is solved), or move on if already finished --}}
+            @include('learn.finish')
         </div>
 
         {{-- Side panel: jump to a part of the lesson --}}

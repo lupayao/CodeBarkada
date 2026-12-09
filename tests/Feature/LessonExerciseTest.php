@@ -256,6 +256,22 @@ class LessonExerciseTest extends TestCase
         $this->assertStringContainsString('Answer shown', $html);
     }
 
+    public function test_a_javascript_check_also_sends_the_fresh_finish_card(): void
+    {
+        $this->actingAs(User::factory()->create(['track' => 'py']));
+
+        // One of two solved: the finish card counts, but has no button yet.
+        $finish = $this->postJson('/learn/1-1/check/1', ['answers' => ['print']])->json('finish');
+        $this->assertStringContainsString('data-lesson-finish', $finish);
+        $this->assertStringContainsString('1 of 2 exercises solved', $finish);
+        $this->assertStringNotContainsString(route('learn.finish', '1-1'), $finish);
+
+        // The last one solved: the finish button appears.
+        $finish = $this->postJson('/learn/1-1/check/2', ['answers' => ['print', '"Cleared!"']])->json('finish');
+        $this->assertStringContainsString('All 2 exercises solved', $finish);
+        $this->assertStringContainsString(route('learn.finish', '1-1'), $finish);
+    }
+
     public function test_javascript_checks_follow_the_same_rules(): void
     {
         $this->actingAs(User::factory()->create());

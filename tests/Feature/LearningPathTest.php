@@ -75,9 +75,22 @@ class LearningPathTest extends TestCase
         $this->actingAs($member)->get('/learn/pathway')->assertNotFound();   // not a lesson name
     }
 
+    /** Save every exercise of a lesson as solved for the member (on their own, unless $withHelp). */
+    private function solveAll(User $member, string $slug, bool $withHelp = false): void
+    {
+        $exercises = app(CodeBarkadaService::class)->lesson($slug, $member->track)['exercises'];
+        foreach ($exercises as $exercise) {
+            $member->lessonExercises()->create([
+                'lesson' => $slug, 'exercise' => $exercise['number'], 'last' => 'right',
+                'started_at' => now(), 'solved_at' => now(), 'solo_at' => $withHelp ? null : now(),
+            ]);
+        }
+    }
+
     public function test_finishing_a_lesson_opens_the_next_one(): void
     {
         $member = User::factory()->create();
+        $this->solveAll($member, '1-1');
 
         $this->actingAs($member)->post('/learn/1-1/finish')
             ->assertRedirect('/learn/1-2')
@@ -105,9 +118,84 @@ class LearningPathTest extends TestCase
     {
         $member = User::factory()->create();
         $member->lessonProgress()->create(['lesson' => '1-1', 'completed_at' => now()]);
+        $this->solveAll($member, '1-2');
 
         $this->actingAs($member)->post('/learn/1-2/finish')->assertRedirect('/learn');
         $this->get('/learn')->assertSee('2 of 2')->assertSee('Island cleared');
+    }
+
+    /* ---- Finishing only after every exercise is solved (Step 13d-2) ---- */
+
+    public function test_a_lesson_with_unsolved_exercises_cannot_be_finished(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->actingAs($member);
+
+        // Nothing solved: no finish button, and posting the form anyway is refused.
+        $this->get('/learn/1-1')
+            ->assertSee('0 of 2 exercises solved')
+            ->assertDontSee(route('learn.finish', '1-1'));
+        $this->post('/learn/1-1/finish')
+            ->assertRedirect('/learn/1-1#practice')
+            ->assertSessionHas('status');
+
+        // One of two solved: still refused.
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+        $this->get('/learn/1-1')->assertSee('1 of 2 exercises solved');
+        $this->post('/learn/1-1/finish')->assertRedirect('/learn/1-1#practice');
+
+        $this->assertSame(0, $member->lessonProgress()->count());
+    }
+
+    public function test_solving_every_exercise_shows_the_finish_button(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->actingAs($member);
+
+        $this->post('/learn/1-1/check/1', ['answers' => ['print']]);
+        $this->post('/learn/1-1/check/2', ['answers' => ['print', '"Cleared!"']]);
+
+        $this->get('/learn/1-1')
+            ->assertSee('All 2 exercises solved')
+            ->assertSee(route('learn.finish', '1-1'))
+            ->assertSee("I've finished this lesson", false);
+        $this->post('/learn/1-1/finish')->assertRedirect('/learn/1-2');
+    }
+
+    public function test_exercises_solved_with_help_count_for_finishing(): void
+    {
+        $member = User::factory()->create(['track' => 'py']);
+        $this->solveAll($member, '1-1', withHelp: true);
+
+        $this->actingAs($member)->get('/learn/1-1')
+            ->assertSee('All 2 exercises solved')
+            ->assertSee('2 with help');
+        $this->post('/learn/1-1/finish')->assertRedirect('/learn/1-2');
+    }
+
+    public function test_a_lesson_finished_before_the_rule_stays_finished(): void
+    {
+        // Finished back when exercise progress was kept in the session, so no saved exercises now.
+        $member = User::factory()->create();
+        $member->lessonProgress()->create(['lesson' => '1-1', 'completed_at' => now()]);
+
+        $this->actingAs($member)->get('/learn/1-1')->assertSee('You finished this lesson');
+        $this->get('/learn/1-2')->assertOk();
+        $this->post('/learn/1-1/finish')->assertRedirect('/learn/1-2');
+        $this->assertSame(1, $member->lessonProgress()->count());
+    }
+
+    public function test_the_finish_rule(): void
+    {
+        $service = app(CodeBarkadaService::class);
+        $solved = ['solved' => true, 'withHelp' => false];
+        $helped = ['solved' => true, 'withHelp' => true];
+        $open = ['solved' => false, 'withHelp' => false];
+
+        $this->assertSame(['total' => 3, 'solved' => 2, 'withHelp' => 1, 'canFinish' => false], $service->lessonFinishState([$solved, $helped, $open]));
+        $this->assertTrue($service->lessonFinishState([$solved, $helped])['canFinish']);
+        // A lesson without exercises can always be finished.
+        $this->assertTrue($service->lessonFinishState([])['canFinish']);
     }
 
     public function test_the_unlock_rules(): void
