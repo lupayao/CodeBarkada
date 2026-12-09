@@ -132,10 +132,35 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     The server draws every step and hides all but one; the script only shows a different step and keeps
     `?step=N` in the address. Play and the speed choice stay hidden without JavaScript, and one `aria-live`
     area reads each step's note to screen readers.
-- **13d:** quiz, finishing a lesson only after its exercises (save exercise progress in the database instead of the
-  session; decide whether an exercise solved after "Show answer" counts), lesson progress on the adviser's Manage page.
-- **13e:** a Resources page (courses, NOI.PH tutorial and past problems, online judges, the free Competitive Programmer's
-  Handbook, the NOI.PH Discord) and "Keep sailing" links to matching CSES problems at the end of every island.
+- **13d:** quiz, finishing a lesson only after its exercises, lesson progress on the adviser's Manage page.
+  - **Decided:** an exercise solved after **Show answer** still counts, so the lesson can be finished, but it is
+    marked **"with help"**. Solving it again later without opening the answer makes it "on your own".
+  - **13d-1:** save exercise progress in the database instead of the session (`lesson_exercises`: member, lesson,
+    exercise, answers, marks, wrong checks, `shown_at`, `solved_at`, `solo_at`). "With help" = `shown_at` before
+    `solved_at` and no `solo_at`.
+  - **13d-2:** finishing a lesson only after all its exercises are solved. **13d-3:** the Check yourself quiz.
+  - **13d-4:** lesson progress on the adviser's Manage page, with each member's help rate (see Coding badges below).
+- **13e:** a Resources page and "Keep sailing" links at the end of every island.
+  - **Resources page:** courses, online judges, the NOI.PH Discord, the NOI.PH tutorial, the video
+    "Tutorial: Introduction to Competitive Programming" (where it fits is decided after the adviser watches it),
+    the free **Competitive Programmer's Handbook** (CPH), and the **NOI.PH past problems archive**.
+  - **NOI.PH archive** (Eliminations and Finals, 2014–2026, no editorials): start with the Eliminations, Finals later.
+    2014–2019 are on HackerRank (statements readable; some old judge data is broken, so treat them as reading and
+    offline practice), 2020–2021 on Codeforces (the 2021 Eliminations need the NOI.PH group), later years as PDFs.
+    NOI.PH is moving all of it to its new judge, Hurado (practice.noi.ph); link there when a problem has moved.
+  - **📖 Read more** per island, from the CPH:
+
+    | Island | CPH chapter |
+    |---|---|
+    | 1–2 Output, variables, input, arithmetic | 1 Introduction (input/output, numbers, maths) |
+    | 5 Lists/arrays and strings | 4 Data structures |
+    | 7 Sorting and searching | 3 Sorting (with binary search) |
+    | 8 Math for contests | 21 Number theory |
+    | 9 Prefix sums and speed | 2 Time complexity, 9 Range queries |
+    | After the islands (Step 17 topics) | 5 Complete search, 6 Greedy, 7 DP, 8 Amortized analysis (two pointers), 10 Bits, 11–13 Graphs |
+
+  - **Keep sailing:** matching CSES problems (the CPH's own problem set) at the end of every island, and for
+    Islands 10–11 easy NOI.PH Eliminations problems.
 - **13f and later:** lesson content, one island per step.
 
 ### Step 14: Logic quiz *(the second half of the skill profile)*
@@ -152,15 +177,28 @@ Trains the conceptual and computational-thinking parts of ICSC, HKICO and NOI.PH
 ### Step 15: Skill profile
 Combines everything into one picture per member.
 
-- Typing (level, best WPM, accuracy) plus logic (score per category) shown as bars, with **strengths and focus areas**.
+- Typing (level, best WPM, accuracy) plus logic (score per category) plus coding (exercise points) shown as bars,
+  with **strengths and focus areas**.
+- **Exercise points:** solved on your own = **1**, solved "with help" (after Show answer) = **0.5**, not solved = 0.
+  When two members have the same points, the one with fewer "with help" solves ranks higher.
+  The numbers are constants in the service, so they can be changed in one place.
 - Suggestions such as "Practice Code tracing" or "Typing: work on accuracy at the Symbols stage".
 - Progress over time (month by month). The adviser sees every member's profile and a club-wide view of weak spots.
 - **Open decision:** how the overall score is weighted (for example typing 30%, logic 70%).
 
 ### Step 16: Leaderboard and reward extras
-- Leaderboard tabs: **Typing · Logic · Overall**.
+- Leaderboard tabs: **Typing · Coding · Logic · Overall**. Typing and coding are ranked separately, so neither
+  score swallows the other.
 - "Most improved this month", so beginners have something to win.
 - Logic badges (for example a category mastered) in the same both-names style.
+- **Coding badges**, separate from the typing badges (Speed, Levels, Accuracy, Improvement, Practice stay typing-only):
+  - New families such as ⚓ Islands (finish an island) and 🧭 Exercises (solo solves), saved in the same
+    `user_badges` table with their own keys (for example `island-3`). The badge shelf shows two sections:
+    ⌨️ Typing and 💻 Coding.
+  - **Help ceiling:** an island or lesson badge needs every exercise solved, with **at most 25% "with help"**.
+    Over that, the lesson is still finished but the badge waits, and the shelf says which exercises to solve again
+    on your own. Badges, once earned, are never taken away.
+  - **Adviser:** each member's help rate is shown, and anyone **above 40%** is flagged for a talk, not a penalty.
 - Coder-bot unlocks at certain ranks (colors and small accessories).
 
 ### Step 17: Coding exercises 🎯 *(the target of this roadmap)*
@@ -169,7 +207,8 @@ Contest-style problems: read input, print output, pass the tests.
 - **17a: Problem bank.**
   - The adviser writes problems with: statement, input format, output format, **constraints**, sample input and output, explanation.
   - Each problem gets topic tags based on the **IOI syllabus**, difficulty, and which competition it's like (NOI.PH, ICSC, HKICO).
-  - Optional links to similar past problems on outside judges for extra practice.
+  - Optional links to similar past problems on outside judges for extra practice, especially the NOI.PH past problems
+    archive (the "real contest" practice: Eliminations first, Finals later) and CSES.
 - **17b: Checking answers.** Members paste their output for the test inputs the hub gives them (an "output-only" check, as some contest tasks do) and the hub compares answers. **No member code runs on our server**, so it's safe for the lab.
 - **17c: Hidden tests and subtasks.** Each problem has several test groups. Small inputs are worth some points and large inputs the rest, matching NOI.PH / IOI partial scoring. Members see which groups they passed.
 - **17d (optional, needs approval): Running real code.** A sandboxed judge that compiles and runs Python 3 and C++ with time and memory limits. This needs extra software and careful security review on the school server, so **we decide this together before any work starts** (see Open decisions).
@@ -227,6 +266,11 @@ Contest-style problems: read input, print output, pass the tests.
 - NOI.PH rules (languages, IOI syllabus, reference materials): <https://noi.ph/?p=15>
 - NOI.PH 2019 Eliminations on HackerRank: <https://www.hackerrank.com/noi-ph-2019>
 - NOI.PH Prepare page (learning order, courses, online judges, books): <https://noi.ph/prepare/>
+- NOI.PH Eliminations and Finals archive (2014–2026): <https://noi.ph/elims-finals-archive/>; new judge Hurado:
+  <https://practice.noi.ph/sets/archive>
+- Antti Laaksonen, *Competitive Programmer's Handbook* (free PDF, draft 2018): <https://cses.fi/book/book.pdf>;
+  its problem set: <https://cses.fi/problemset/>
+- Video "Tutorial: Introduction to Competitive Programming": <https://www.youtube.com/watch?v=bKpcu-IeRKw>
 - Lesson style (fill-in-the-blank exercises, step-by-step animations): <https://trainingmaterial.in/pshs-full-stack/index.html>
 - IOI regulations and syllabus: <https://ioinformatics.org/files/regulations24.pdf>
 - ICSC overview (third-party listing, to confirm): <https://borderless.so/extracurricular-programs/ics-competition/international-computer-science-competition>
