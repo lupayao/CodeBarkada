@@ -150,4 +150,48 @@ return [
             ],
         ],
     ],
+
+    /*
+     * 🧠 Check yourself: multiple-choice questions.
+     *   'question' => the question (HTML allowed, like the rest of the lesson)
+     *   'code'     => optional code shown above the choices
+     *   'output'   => true when the choices are program output (shown exactly, in a code font)
+     *   'choices'  => the choices, in the order shown
+     *   'answer'   => which choice is right, counting from 0 (can differ per track)
+     *   'why'      => the explanation shown after answering
+     * The answer and the explanation stay on the server until the member answers.
+     */
+    'quiz' => [
+        [
+            'question' => ['py' => 'What does this program print?', 'cpp' => 'What do these lines (inside <code>main()</code>) print?'],
+            'code' => [
+                'py' => "print(\"Hi\")\nprint(\"NOI.PH\")",
+                'cpp' => "cout << \"Hi\";\ncout << \"NOI.PH\" << \"\\n\";",
+            ],
+            'output' => true,
+            'choices' => ['Hi NOI.PH', 'HiNOI.PH', "Hi\nNOI.PH"],
+            'answer' => ['py' => 2, 'cpp' => 1],
+            'why' => [
+                'py' => 'Each <code>print()</code> ends its line, so <code>NOI.PH</code> starts on a new line.',
+                'cpp' => '<code>cout</code> adds nothing by itself: no space and no new line. There is no <code>"\n"</code> after <code>"Hi"</code>, so the two words stick together.',
+            ],
+        ],
+        [
+            'question' => 'A problem says: "Print the sum." The sum is 5. Which output does the judge accept?',
+            'output' => true,
+            'choices' => ['Answer: 5', 'The sum is 5', '5'],
+            'answer' => 2,
+            'why' => 'The judge compares your output with the correct one, character by character. Extra words like <code>Answer:</code> make it a different answer. Print exactly what is asked, nothing more.',
+        ],
+        [
+            'question' => ['py' => 'Why does <code>Ready</code> need quotes in <code>print("Ready")</code>?', 'cpp' => 'Why does <code>Ready</code> need quotes in <code>cout &lt;&lt; "Ready";</code>?'],
+            'choices' => [
+                'The quotes print it in capital letters.',
+                'The quotes make it text (a string), printed exactly as written.',
+                'They don\'t: it works the same without quotes.',
+            ],
+            'answer' => 1,
+            'why' => 'Text inside quotes is a <b>string</b>, printed exactly as written. Without quotes, the computer thinks <code>Ready</code> is the name of something (like a variable) and stops with an error.',
+        ],
+    ],
 ];

@@ -333,6 +333,28 @@ h1{font-weight:800}
 .exercise-hint summary{width:fit-content; font-weight:700; color:var(--sky); cursor:pointer}
 .exercise-hint > div{padding:2px 0 8px 1.6rem; color:var(--muted)}
 
+/* 🧠 Check yourself (resources/views/learn/quiz-question.blade.php): each choice is a card
+   (Bootstrap .btn-check radio + label). Cream text on --ink 15.4:1; the chosen card gets a yellow border.
+   The letter: cream on --panel2, or --ink on --sun once chosen; output choices in the code font, cream on --ink. */
+.quiz-choice{display:flex; align-items:flex-start; gap:10px; text-align:left; background:var(--ink); border:2px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer}
+.quiz-choice code{color:var(--sun)}
+.quiz-letter{flex:none; display:inline-flex; align-items:center; justify-content:center; width:1.6rem; height:1.6rem; border-radius:50%;
+  font-weight:700; font-size:.85rem; color:var(--text); background:var(--panel2); border:1px solid var(--line)}
+.quiz-output{margin:0; font-family:var(--f-mono); font-size:.9rem; line-height:1.6; color:var(--text); white-space:pre-wrap}
+.btn-check:checked + .quiz-choice{border-color:var(--sun)}
+.btn-check:checked + .quiz-choice .quiz-letter{color:var(--ink); background:var(--sun); border-color:var(--sun)}
+.btn-check:focus-visible + .quiz-choice{outline:3px solid var(--sky); outline-offset:2px}
+/* After Check: the picked card is solid green when right, thicker dashed red when wrong, and says so in words
+   (green on --ink 9.4:1, red 7.4:1). Once right, the choices are locked (a disabled fieldset). */
+.btn-check:checked + .quiz-choice.is-right{border-color:var(--good)}
+.btn-check:checked + .quiz-choice.is-wrong{border:2px dashed var(--bad)}
+.btn-check:disabled + .quiz-choice{cursor:default}
+.quiz-mark{flex:none; font-weight:700; font-size:.85rem}
+.is-right .quiz-mark{color:var(--good)}
+.is-wrong .quiz-mark{color:var(--bad)}
+.quiz-why{padding:10px 14px; background:var(--panel2); border-left:4px solid var(--sun); border-radius:8px}
+.quiz-why code{color:var(--sun)}
+
 /* ▶ Watch it run (resources/views/learn/tracer.blade.php).
    The line that has just run, and a line just printed, get a yellow bar on the left and a yellow-tinted
    background (cream text on it 10.9:1, yellow line number 7.5:1, green output 6.3:1).

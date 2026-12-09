@@ -159,4 +159,44 @@ return [
             ],
         ],
     ],
+
+    // 🧠 Check yourself (see 1-1.php for the format).
+    'quiz' => [
+        [
+            'question' => ['py' => 'What does this program print?', 'cpp' => 'What do these lines (inside <code>main()</code>) print?'],
+            'code' => [
+                'py' => "x = 5\nx = x + 2\nprint(x)",
+                'cpp' => "int x = 5;\nx = x + 2;\ncout << x << \"\\n\";",
+            ],
+            'output' => true,
+            'choices' => ['5', '7', 'x + 2'],
+            'answer' => 1,
+            'why' => 'The right side runs first: read the old value (5), add 2, and put 7 back into the same box. The 5 is gone.',
+        ],
+        [
+            'question' => ['py' => 'What does this program print?', 'cpp' => 'What do these lines (inside <code>main()</code>) print?'],
+            'code' => [
+                'py' => "a = 3\nb = a\na = 10\nprint(b)",
+                'cpp' => "int a = 3;\nint b = a;\na = 10;\ncout << b << \"\\n\";",
+            ],
+            'output' => true,
+            'choices' => ['3', '10', '13'],
+            'answer' => 0,
+            'why' => '<code>b = a</code> copies the value that is in <code>a</code> right then (3) into <code>b</code>. Putting 10 into <code>a</code> later doesn\'t touch <code>b</code>\'s box.',
+        ],
+        [
+            'question' => ['py' => 'What does this line print?', 'cpp' => 'What does this line print?'],
+            'code' => [
+                'py' => 'print("Score:", 90)',
+                'cpp' => 'cout << "Score:" << 90 << "\n";',
+            ],
+            'output' => true,
+            'choices' => ['Score:90', 'Score: 90', 'Score: , 90'],
+            'answer' => ['py' => 1, 'cpp' => 0],
+            'why' => [
+                'py' => '<code>print()</code> puts one space between the values, so you get <code>Score: 90</code>. The comma itself is not printed.',
+                'cpp' => '<code>cout</code> adds nothing between values, so you get <code>Score:90</code>. For a space, put it inside the quotes: <code>"Score: "</code>.',
+            ],
+        ],
+    ],
 ];

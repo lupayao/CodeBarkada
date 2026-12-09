@@ -47,6 +47,8 @@ class LearnController extends Controller
             'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
             'exercises' => $exercises,
+            // 🧠 Check yourself, with the member's answers so far.
+            'quiz' => $codeBarkada->withQuizProgress($request->user(), $lesson, $content['quiz']),
             // The finish card: how many exercises are solved, and whether the lesson can be finished.
             'finish' => $codeBarkada->lessonFinishState($exercises),
         ]);
@@ -100,6 +102,44 @@ class LearnController extends Controller
         abort_if($saved === null, 404);
 
         return $this->exerciseReply($request, $codeBarkada, $lesson, $exercise);
+    }
+
+    /**
+     * "Check" on one Check yourself question: save the answer, then go back to that question.
+     * With JavaScript, lesson.js asks for JSON: send the question card's new HTML for it to swap in.
+     */
+    public function quiz(Request $request, CodeBarkadaService $codeBarkada, string $lesson, int $question): RedirectResponse|JsonResponse
+    {
+        abort_unless($codeBarkada->lessonExists($lesson), 404);
+
+        if (! $codeBarkada->isLessonUnlocked($lesson, $codeBarkada->doneLessons($request->user()))) {
+            return redirect()->route('learn.index')->with('status', 'That island is still ahead. Finish the lessons before it first.');
+        }
+
+        $request->validate(['choice' => ['nullable', 'integer', 'min:0', 'max:20']]);
+
+        $saved = $codeBarkada->answerQuiz($request->user(), $lesson, $question, $request->filled('choice') ? $request->integer('choice') : null);
+        abort_if($saved === null, 404);
+
+        // Nothing picked: the card asks for an answer first.
+        $empty = ! isset($saved['right']);
+
+        if (! $request->expectsJson()) {
+            $back = redirect()->to(route('learn.show', $lesson).'#quiz-'.$question);
+
+            return $empty ? $back->with('quizEmpty', $question) : $back;
+        }
+
+        $member = $request->user();
+        $quiz = $codeBarkada->withQuizProgress($member, $lesson, $codeBarkada->lesson($lesson, $member->track)['quiz']);
+
+        return response()->json([
+            'html' => view('learn.quiz-question', [
+                'question' => $quiz[$question - 1],
+                'slug' => $lesson,
+                'empty' => $empty,
+            ])->render(),
+        ]);
     }
 
     /**

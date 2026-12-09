@@ -1312,8 +1312,133 @@ class CodeBarkadaService
         $lesson['track'] = $this->tracks()[$track ?? 'py']['name'];
         // The exercises without their answers (those stay on the server).
         $lesson['exercises'] = $this->exercisesForPage($lesson['exercises'] ?? []);
+        // 🧠 Check yourself, without the answers and explanations (those stay on the server).
+        $lesson['quiz'] = $this->quizForPage($lesson['quiz'] ?? []);
+        $lesson['sections'] = $this->lessonSections($lesson);
 
         return $lesson;
+    }
+
+    /**
+     * The parts of a lesson page, numbered in order, for the headings and the "On this page" list.
+     * Fill in the blanks and Check yourself only appear when the lesson has them.
+     */
+    private function lessonSections(array $lesson): array
+    {
+        $sections = [
+            'watch' => $lesson['trace'] ? '▶ Watch it run' : 'See it in code',
+            'explain' => 'How it works',
+            'practice' => $lesson['exercises'] ? '🧩 Fill in the blanks' : null,
+            'quiz' => $lesson['quiz'] ? '🧠 Check yourself' : null,
+            'remember' => 'Remember',
+        ];
+
+        $numbered = [];
+        foreach (array_filter($sections) as $id => $title) {
+            $numbered[$id] = ['number' => count($numbered) + 1, 'title' => $title];
+        }
+
+        return $numbered;
+    }
+
+    /* ----------------------------------------------------------------------
+       🧠 Check yourself (Step 13d-3). Multiple-choice questions at the end of
+       a lesson. The page gets the question and the choices; which choice is
+       right, and why, stay here on the server.
+       ---------------------------------------------------------------------- */
+
+    /** The questions as the page shows them (already in the member's track), without 'answer' and 'why'. */
+    private function quizForPage(array $quiz): array
+    {
+        $page = [];
+
+        foreach (array_values($quiz) as $i => $question) {
+            $page[] = [
+                'number' => $i + 1,
+                'total' => count($quiz),
+                'question' => $question['question'],
+                // Code shown above the choices, one array item per line (or null).
+                'code' => isset($question['code']) ? explode("\n", $question['code']) : null,
+                // true: the choices are program output, shown exactly in a code font.
+                'output' => $question['output'] ?? false,
+                // Each choice with its letter: [['letter' => 'A', 'text' => '...'], ...].
+                'choices' => array_map(
+                    fn (int $c, string $text) => ['letter' => chr(ord('A') + $c), 'text' => $text],
+                    array_keys(array_values($question['choices'])),
+                    array_values($question['choices']),
+                ),
+            ];
+        }
+
+        return $page;
+    }
+
+    /** One question as written in the lesson (with 'answer' and 'why'), in the member's track. Null if there is none. */
+    private function quizQuestion(string $slug, int $number, ?string $track): ?array
+    {
+        if (! $this->lessonExists($slug)) {
+            return null;
+        }
+
+        $quiz = array_values($this->forTrack($this->lessonFile($slug)['quiz'] ?? [], $track));
+
+        return $quiz[$number - 1] ?? null;
+    }
+
+    /**
+     * The page's questions, each with the member's answer added (all of the lesson's answers in one query):
+     * 'chosen' (their latest choice, or null), 'right' (true / false / null when not answered yet),
+     * and 'why', the explanation, only once they have picked the right answer.
+     * A wrong answer can be tried again; the explanation would give the answer away.
+     */
+    public function withQuizProgress(User $member, string $slug, array $quiz): array
+    {
+        $rows = $member->lessonQuizAnswers()->where('lesson', $slug)->get()->keyBy('question');
+
+        return array_map(function (array $question) use ($rows, $slug, $member) {
+            $row = $rows->get($question['number']);
+            $written = $this->quizQuestion($slug, $question['number'], $member->track);
+            $right = $row ? $row->last_choice === $written['answer'] : null;
+
+            return $question + [
+                'chosen' => $row?->last_choice,
+                'right' => $right,
+                'firstRight' => $row?->first_right,
+                'why' => $right ? $written['why'] : null,
+            ];
+        }, $quiz);
+    }
+
+    /**
+     * "Check" on one question. The first answer is saved for good (first_choice, first_right);
+     * later answers only change last_choice. Once answered right, the question is done.
+     * Returns 'saved' => false when no choice (or no such choice) was picked,
+     * or null when there is no such question.
+     */
+    public function answerQuiz(User $member, string $slug, int $number, ?int $choice): ?array
+    {
+        $question = $this->quizQuestion($slug, $number, $member->track);
+        if ($question === null) {
+            return null;
+        }
+
+        if ($choice === null || ! array_key_exists($choice, array_values($question['choices']))) {
+            return ['saved' => false];
+        }
+
+        $right = $choice === $question['answer'];
+        $row = $member->lessonQuizAnswers()->firstOrNew(['lesson' => $slug, 'question' => $number]);
+
+        if (! $row->exists) {
+            $row->fill(['first_choice' => $choice, 'first_right' => $right]);
+        } elseif ($row->last_choice === $question['answer']) {
+            return ['saved' => false, 'right' => true];   // already done: nothing changes
+        }
+
+        $row->last_choice = $choice;
+        $row->save();
+
+        return ['saved' => true, 'right' => $right];
     }
 
     /* ----------------------------------------------------------------------

@@ -103,6 +103,12 @@ class User extends Authenticatable
         return $this->hasMany(LessonExercise::class);
     }
 
+    /** This member's answers to the lessons' Check yourself questions. */
+    public function lessonQuizAnswers(): HasMany
+    {
+        return $this->hasMany(LessonQuizAnswer::class);
+    }
+
     /** The name to show on pages: the codename if chosen, otherwise the real name. */
     public function displayName(): string
     {
