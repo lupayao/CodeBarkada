@@ -112,6 +112,11 @@
                 </div>
             </section>
 
+            {{-- 6. Read more in the Handbook, and Keep sailing on an island's last lesson (learn/read-more.blade.php) --}}
+            @isset($lesson['sections']['more'])
+                @include('learn.read-more')
+            @endisset
+
             {{-- Hidden from sight; lesson.js puts each exercise or quiz check's result here so screen readers say it. --}}
             <p class="visually-hidden" aria-live="polite" data-exercise-news></p>
 

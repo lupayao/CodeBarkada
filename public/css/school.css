@@ -355,6 +355,15 @@ h1{font-weight:800}
 .quiz-why{padding:10px 14px; background:var(--panel2); border-left:4px solid var(--sun); border-radius:8px}
 .quiz-why code{color:var(--sun)}
 
+/* Resources page (resources/views/resources.blade.php): each outside link with a line on its left.
+   Links use Bootstrap's link color (sky); notes in --muted on --panel (7.2:1). */
+.resource-link{padding-left:14px; border-left:3px solid var(--line)}
+.resource-notes{padding-left:1.1rem; color:var(--muted)}
+.resource-notes li + li{margin-top:4px}
+/* The voyage map's 📖 Handbook and 🧭 Keep sailing lines under each island: muted text (7.2:1 or more on the page's blues), links sky */
+.island-extras{color:var(--muted)}
+.island-extras li + li{margin-top:2px}
+
 /* ▶ Watch it run (resources/views/learn/tracer.blade.php).
    The line that has just run, and a line just printed, get a yellow bar on the left and a yellow-tinted
    background (cream text on it 10.9:1, yellow line number 7.5:1, green output 6.3:1).

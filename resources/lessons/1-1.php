@@ -83,6 +83,12 @@ return [
         ],
     ],
 
+    // 📖 Read more: the matching part of the Competitive Programmer's Handbook (shown after Remember).
+    'read' => [
+        'py' => 'Section 1.2: Input and output. The book\'s code is C++, but read for the ideas: printing exactly what is asked works the same in Python.',
+        'cpp' => 'Section 1.2: Input and output. It shows the <code>cin</code> and <code>cout</code> you will use in every problem.',
+    ],
+
     'remember' => [
         ['py' => '<code>print(...)</code> shows a value and starts a new line.', 'cpp' => '<code>cout &lt;&lt; ...</code> shows a value; add <code>"\n"</code> for a new line.'],
         'Text (a string) goes inside double quotes.',

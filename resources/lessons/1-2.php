@@ -88,6 +88,12 @@ return [
         ],
     ],
 
+    // 📖 Read more (see 1-1.php).
+    'read' => [
+        'py' => 'Section 1.3: Working with numbers. It explains why C++ needs <code>long long</code> for big answers; Python\'s <code>int</code> has no limit, but your C++ teammates will thank you for knowing.',
+        'cpp' => 'Section 1.3: Working with numbers: how big an <code>int</code> can get, when to use <code>long long</code>, and what goes wrong when a number overflows.',
+    ],
+
     'remember' => [
         'A variable is a named box that holds one value at a time.',
         '<code>=</code> puts the value on the right into the box on the left.',

@@ -1197,6 +1197,39 @@ class CodeBarkadaService
         return in_array($slug, $this->lessonOrder(), true);
     }
 
+    /** The Competitive Programmer's Handbook (free PDF), linked from 📖 Read more. */
+    public const HANDBOOK_URL = 'https://cses.fi/book/book.pdf';
+
+    /** 🧭 Keep sailing: CSES problems from pathway.php (task number => name) as [['name' => ..., 'url' => ...], ...]. */
+    private function csesLinks(array $practice): array
+    {
+        $links = [];
+        foreach ($practice as $task => $name) {
+            $links[] = ['name' => $name, 'url' => "https://cses.fi/problemset/task/{$task}"];
+        }
+
+        return $links;
+    }
+
+    /**
+     * The Resources page (Step 13e): the link groups from resources/lessons/resources.php, and the
+     * Handbook chapter for each island that has one (pathway.php 'read'), with island names in the track.
+     */
+    public function resourcesPage(?string $track): array
+    {
+        $islands = [];
+        foreach ($this->pathwayFile()['islands'] as $n => $island) {
+            if (isset($island['read'])) {
+                $islands[] = ['number' => $n, 'name' => $this->forTrack($island['name'], $track), 'read' => $island['read']];
+            }
+        }
+
+        return [
+            'groups' => require resource_path('lessons/resources.php'),
+            'bookIslands' => $islands,
+        ];
+    }
+
     /** The lessons this member has finished, e.g. ['1-1', '1-2']. */
     public function doneLessons(User $member): array
     {
@@ -1265,6 +1298,9 @@ class CodeBarkadaService
                 'name' => $this->forTrack($island['name'], $member->track),
                 'state' => $state,
                 'lessons' => $lessons,
+                // 📖 the Handbook chapter and 🧭 CSES problems: shown on every island, so members can read ahead.
+                'read' => $island['read'] ?? null,
+                'practice' => $this->csesLinks($island['practice'] ?? []),
             ];
         }
 
@@ -1297,10 +1333,20 @@ class CodeBarkadaService
         foreach ($this->pathwayFile()['islands'] as $n => $island) {
             $k = array_search($slug, $island['lessons'], true);
             if ($k !== false) {
-                $lesson['island'] = ['number' => $n, 'name' => $this->forTrack($island['name'], $track), 'lessons' => count($island['lessons'])];
+                $lesson['island'] = [
+                    'number' => $n,
+                    'name' => $this->forTrack($island['name'], $track),
+                    'lessons' => count($island['lessons']),
+                    // The island's last lesson shows 🧭 Keep sailing (its CSES problems).
+                    'isLast' => $k === count($island['lessons']) - 1,
+                    'read' => $island['read'] ?? null,
+                    'practice' => $this->csesLinks($island['practice'] ?? []),
+                ];
                 $lesson['number'] = $k + 1;
             }
         }
+        // 📖 Read more: this lesson's part of the Handbook (or null).
+        $lesson['read'] ??= null;
 
         $order = $this->lessonOrder();
         $lesson['slug'] = $slug;
@@ -1331,6 +1377,7 @@ class CodeBarkadaService
             'practice' => $lesson['exercises'] ? '🧩 Fill in the blanks' : null,
             'quiz' => $lesson['quiz'] ? '🧠 Check yourself' : null,
             'remember' => 'Remember',
+            'more' => $lesson['read'] || $lesson['island']['isLast'] ? '📖 Read more' : null,
         ];
 
         $numbered = [];

@@ -74,6 +74,26 @@
                                     @endforeach
                                 </ul>
                             @endif
+
+                            {{-- 📖 the Handbook chapter and 🧭 CSES problems for this island (any island: read ahead if you like) --}}
+                            @if ($island['read'] || $island['practice'])
+                                <ul class="island-extras list-unstyled small mt-2 mb-0">
+                                    @if ($island['read'])
+                                        <li>
+                                            📖 <a href="{{ $handbookUrl }}" target="_blank" rel="noopener noreferrer">Handbook<span class="visually-hidden"> (opens in a new tab)</span></a>:
+                                            {{ $island['read'] }}
+                                        </li>
+                                    @endif
+                                    @if ($island['practice'])
+                                        <li>
+                                            🧭 Keep sailing:
+                                            @foreach ($island['practice'] as $problem)
+                                                <a href="{{ $problem['url'] }}" target="_blank" rel="noopener noreferrer">{{ $problem['name'] }}<span class="visually-hidden"> (CSES, opens in a new tab)</span></a>@if (! $loop->last) · @endif
+                                            @endforeach
+                                        </li>
+                                    @endif
+                                </ul>
+                            @endif
                         </div>
                     </li>
                 @endforeach

@@ -10,6 +10,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LearnController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ResourcesController;
 use App\Http\Controllers\TypingController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
         // The leaderboard: for members (after the welcome setup) and the adviser.
         Route::get('/leaderboard', [LeaderboardController::class, 'index'])->middleware('profile.done')->name('leaderboard');
+        // Resources: outside links (the Handbook, past NOI.PH problems, judges). Also for both.
+        Route::get('/resources', [ResourcesController::class, 'index'])->middleware('profile.done')->name('resources');
 
         // Adviser pages
         Route::middleware('role:adviser')->prefix('adviser')->name('adviser.')->group(function () {

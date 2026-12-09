@@ -19,6 +19,8 @@ class LearnController extends Controller
     {
         return view('learn.index', [
             'path' => $codeBarkada->learningPath($request->user()),
+            // Each island's 📖 Handbook chapter links here.
+            'handbookUrl' => CodeBarkadaService::HANDBOOK_URL,
         ]);
     }
 
@@ -47,6 +49,8 @@ class LearnController extends Controller
             'step' => $codeBarkada->traceStep($content['trace'], $request->integer('step')),
             'finished' => in_array($lesson, $done, true),
             'exercises' => $exercises,
+            // 📖 Read more links to the Handbook.
+            'handbookUrl' => CodeBarkadaService::HANDBOOK_URL,
             // 🧠 Check yourself, with the member's answers so far.
             'quiz' => $codeBarkada->withQuizProgress($request->user(), $lesson, $content['quiz']),
             // The finish card: how many exercises are solved, and whether the lesson can be finished.

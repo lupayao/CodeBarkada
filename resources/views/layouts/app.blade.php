@@ -41,6 +41,10 @@
                                     <a href="{{ route('leaderboard') }}" @class(['nav-link', 'active' => request()->routeIs('leaderboard')])
                                        @if (request()->routeIs('leaderboard')) aria-current="page" @endif>Leaderboard</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('resources') }}" @class(['nav-link', 'active' => request()->routeIs('resources')])
+                                       @if (request()->routeIs('resources')) aria-current="page" @endif>Resources</a>
+                                </li>
                             </ul>
                         @else
                             {{-- The member's menu (Modules come later) --}}
@@ -60,6 +64,10 @@
                                 <li class="nav-item">
                                     <a href="{{ route('leaderboard') }}" @class(['nav-link', 'active' => request()->routeIs('leaderboard')])
                                        @if (request()->routeIs('leaderboard')) aria-current="page" @endif>Leaderboard</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('resources') }}" @class(['nav-link', 'active' => request()->routeIs('resources')])
+                                       @if (request()->routeIs('resources')) aria-current="page" @endif>Resources</a>
                                 </li>
                                 <li class="nav-item">
                                     <a href="{{ route('profile.edit') }}" @class(['nav-link', 'active' => request()->routeIs('profile.*')])

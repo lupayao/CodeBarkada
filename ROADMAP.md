@@ -153,7 +153,7 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     (lessons finished, exercises solved and with help, help rate, quiz first tries, and a row per lesson), and the
     All members table has **Lessons** and **Help rate** columns. Above 40% (after 4 solves) shows **⚑ Worth a talk**
     (see Coding badges below).
-- **13e:** a Resources page and "Keep sailing" links at the end of every island.
+- **13e (done):** a Resources page and "Keep sailing" links at the end of every island.
   - **Resources page:** courses, online judges, the NOI.PH Discord, the NOI.PH tutorial, the video
     "Tutorial: Introduction to Competitive Programming" (where it fits is decided after the adviser watches it),
     the free **Competitive Programmer's Handbook** (CPH), and the **NOI.PH past problems archive**.
@@ -174,7 +174,19 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
 
   - **Keep sailing:** matching CSES problems (the CPH's own problem set) at the end of every island, and for
     Islands 10–11 easy NOI.PH Eliminations problems.
-- **13f and later:** lesson content, one island per step.
+  - **Done (13e):** the **Resources** page (`/resources`, in both navbars; links in `resources/lessons/resources.php`),
+    each island's Handbook chapter (`read`) and CSES problems (`practice`, from Island 4: they all need loops) in
+    `pathway.php`, shown on the voyage map, and a **📖 Read more** section at the end of every lesson (the lesson's
+    Handbook section, `read` in the lesson file) with **🧭 Keep sailing** on each island's last lesson.
+    Still to add: the NOI.PH Discord (needs the invite link) and the NOI.PH problems for Islands 10–11 (with 13f).
+- **13f and later:** lesson content, one island per step. **Every new lesson uses the resources, not only links to them:**
+  - a `read` pointing to its Handbook **section**;
+  - contest tips from the Handbook where they belong (Island 2: fast input, `ios::sync_with_stdio(0); cin.tie(0);`
+    in C++ and `sys.stdin` in Python; Island 8: answers "modulo 10⁹+7"; Island 9: which input size allows which
+    time complexity);
+  - NOI.PH-style practice: Islands 10–11 walk through a real, easy NOI.PH Eliminations problem (described in our own
+    words, linking to the original), and some quiz questions ask what output a NOI.PH-style statement expects;
+  - the island's `practice` CSES problems checked on cses.fi before adding them.
 
 ### Step 14: Logic quiz *(the second half of the skill profile)*
 Trains the conceptual and computational-thinking parts of ICSC, HKICO and NOI.PH.

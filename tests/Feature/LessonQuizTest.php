@@ -239,7 +239,7 @@ class LessonQuizTest extends TestCase
     {
         $sections = $this->service()->lesson('1-1', 'py')['sections'];
 
-        $this->assertSame(['watch', 'explain', 'practice', 'quiz', 'remember'], array_keys($sections));
+        $this->assertSame(['watch', 'explain', 'practice', 'quiz', 'remember', 'more'], array_keys($sections));
         $this->assertSame(4, $sections['quiz']['number']);
         $this->assertSame(5, $sections['remember']['number']);
 
