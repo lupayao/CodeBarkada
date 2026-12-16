@@ -1353,8 +1353,11 @@ class CodeBarkadaService
         $lesson['next'] = $order[array_search($slug, $order, true) + 1] ?? null;
         // One array item per line, so the page can number the lines (and the animations can point at them).
         $lesson['example']['lines'] = explode("\n", $lesson['example']['code']);
+        // What the judge types for the example (null when it reads nothing), one array item per line.
+        $lesson['example']['input'] ??= null;
+        $lesson['example']['inputLines'] = $lesson['example']['input'] === null ? null : explode("\n", $lesson['example']['input']);
         // ▶ Watch it run: every step of the example, complete (see traceSteps).
-        $lesson['trace'] = $this->traceSteps($lesson['trace'] ?? []);
+        $lesson['trace'] = $this->traceSteps($lesson['trace'] ?? [], $lesson['example']['input']);
         $lesson['track'] = $this->tracks()[$track ?? 'py']['name'];
         // The exercises without their answers (those stay on the server).
         $lesson['exercises'] = $this->exercisesForPage($lesson['exercises'] ?? []);
@@ -1534,6 +1537,8 @@ class CodeBarkadaService
                 'number' => $i + 1,
                 'total' => count($exercises),
                 'task' => $exercise['task'],
+                // What the judge types (null when the program reads nothing), shown beside the expected output.
+                'input' => $exercise['input'] ?? null,
                 'output' => $exercise['output'] ?? null,
                 'lines' => $lines,
                 'blanks' => $blank,
@@ -1795,9 +1800,11 @@ class CodeBarkadaService
     /**
      * The trace as the page shows it: one complete picture per step. Step 0 is "nothing has run yet";
      * step k is just after the k-th line has run. A lesson file lists only what changes at each step,
-     * so here the boxes and the output are carried forward. Returns [] when the lesson has no trace.
+     * so here the boxes, the output and the input read so far are carried forward.
+     * $input is the example's input (what the judge types, one line per input line), or null when the
+     * program reads nothing. Returns [] when the lesson has no trace.
      */
-    private function traceSteps(array $trace): array
+    private function traceSteps(array $trace, ?string $input = null): array
     {
         if ($trace === []) {
             return [];
@@ -1806,12 +1813,15 @@ class CodeBarkadaService
         $total = count($trace);
         $boxes = [];    // name => value, in the order the boxes were made
         $output = [];   // one item per printed line
+        $inputLines = $input === null ? null : explode("\n", $input);
+        $used = 0;      // input lines read so far
         $steps = [];
 
         // An empty step in front of the lesson's steps is step 0.
         foreach (array_merge([[]], array_values($trace)) as $k => $step) {
             $set = $step['set'] ?? [];
             $before = $boxes;
+            $usedBefore = $used;
 
             foreach ($set as $name => $value) {
                 $boxes[$name] = (string) $value;
@@ -1819,6 +1829,8 @@ class CodeBarkadaService
             if (isset($step['print'])) {
                 $output[] = (string) $step['print'];
             }
+            // 'read' => 2: this line reads the next two lines of input.
+            $used += (int) ($step['read'] ?? 0);
 
             $steps[] = [
                 'number' => $k,
@@ -1835,6 +1847,17 @@ class CodeBarkadaService
                 ], array_map('strval', array_keys($boxes))),
                 'output' => $output,
                 'printed' => isset($step['print']),
+                // The input panel (null when the program reads nothing): each line is 'read' (earlier),
+                // 'new' (read by this step) or 'waiting' (not read yet).
+                'input' => $inputLines === null ? null : array_map(fn (int $i) => [
+                    'text' => $inputLines[$i],
+                    'state' => match (true) {
+                        $i < $usedBefore => 'read',
+                        $i < $used => 'new',
+                        default => 'waiting',
+                    },
+                ], array_keys($inputLines)),
+                'inputRead' => $used,
                 // Where the Back and Step buttons go (null: the button is turned off).
                 'back' => $k > 0 ? $k - 1 : null,
                 'forward' => $k < $total ? $k + 1 : null,

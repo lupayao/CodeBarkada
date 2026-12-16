@@ -26,8 +26,15 @@
                 <pre class="code-lines"><code>@foreach ($exercise['lines'] as $line)<span class="code-line">@foreach ($line as $piece)@isset($piece['blank'])<input type="text" name="answers[{{ $piece['blank'] }}]" value="{{ $piece['value'] }}" size="{{ $piece['size'] }}" maxlength="200" aria-label="{{ $piece['label'] }}" autocomplete="off" autocapitalize="off" spellcheck="false" @class(['code-blank', 'is-'.$piece['mark'] => $piece['mark']]) @if ($piece['mark'] === 'wrong') aria-invalid="true" @endif>@endisset{{ $piece['text'] ?? '' }}@endforeach</span>@endforeach</code></pre>
             </div>
         </div>
-        <div class="col-md-5">
-            <div class="code-panel h-100">
+        <div class="col-md-5 d-flex flex-column gap-3">
+            {{-- What the judge types, for exercises whose program reads input --}}
+            @if ($exercise['input'] !== null)
+                <div class="code-panel">
+                    <div class="code-panel-head">Input</div>
+                    <pre class="code-output code-input">{{ $exercise['input'] }}</pre>
+                </div>
+            @endif
+            <div class="code-panel flex-grow-1">
                 <div class="code-panel-head">It should print</div>
                 <pre class="code-output">{{ $exercise['output'] }}</pre>
             </div>

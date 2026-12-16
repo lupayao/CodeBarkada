@@ -1,7 +1,7 @@
 # CodeBarkada Hub Roadmap
 
 The plan from the first sign-in page to **coding exercises built around the competitions our members join**.
-Last updated: December 9, 2026.
+Last updated: December 13, 2026.
 
 **How we work** (from CLAUDE.md): every step starts with a short plan and waits for an OK, is built in small pieces,
 comes with tests (`php artisan test`), is checked at phone width (about 390px), and is committed before the next step starts.
@@ -179,6 +179,18 @@ Lessons are PHP files in `resources/lessons/` with Python and C++ versions side 
     `pathway.php`, shown on the voyage map, and a **📖 Read more** section at the end of every lesson (the lesson's
     Handbook section, `read` in the lesson file) with **🧭 Keep sailing** on each island's last lesson.
     Still to add: the NOI.PH Discord (needs the invite link) and the NOI.PH problems for Islands 10–11 (with 13f).
+- **13f-1 (done):** an **Input** panel in ▶ Watch it run. A lesson's example can have `input` (what the judge
+  types), and a trace step `'read' => 1` uses up the next input line. The panel shows lines already read (dimmed,
+  ✓), the line this step just read (yellow) and lines still waiting, with "X of N lines read". Exercises with
+  `input` show it beside the expected output. A test checks that every trace reads exactly the example's input lines.
+- **13f-2 (done): Island 2, Input and arithmetic** (3 lessons, CPH sections 1.2–1.3):
+  - **2.1 Reading input:** `input()` / `int(input())`, `cin >>`, several values on one line; no prompts in contests.
+  - **2.2 Arithmetic:** `/` vs `//` (Python) and integer division (C++), `%` (even/odd, last digit, minutes),
+    order of operations, how negative numbers divide in each language.
+  - **2.3 Contest input: fast and big:** reading the Input section and constraints, fast input (`sys.stdin.readline`;
+    `ios::sync_with_stdio(0); cin.tie(0);`), `long long` (C++) and Python's big integers, testing with the sample.
+  - Each lesson has a traced example with input, 2 exercises with input, a 3-question quiz and a 📖 Read more.
+    Island 2 has no CSES `practice` (every CSES problem needs loops; they start at Island 4).
 - **13f and later:** lesson content, one island per step. **Every new lesson uses the resources, not only links to them:**
   - a `read` pointing to its Handbook **section**;
   - contest tips from the Handbook where they belong (Island 2: fast input, `ios::sync_with_stdio(0); cin.tie(0);`

@@ -32,7 +32,7 @@ class LearningPathTest extends TestCase
             ->assertSee('Math and algorithms')
             ->assertSee('First-time competitor')
             ->assertSee('Output and variables')
-            ->assertSee('0 of 2')
+            ->assertSee('0 of 5')
             ->assertSee(route('learn.show', '1-1'))
             ->assertDontSee(route('learn.show', '1-2'))   // locked: shown as text, not a link
             ->assertSee('Coming soon');
@@ -98,7 +98,7 @@ class LearningPathTest extends TestCase
 
         $this->assertSame(['1-1'], $member->lessonProgress()->pluck('lesson')->all());
         $this->get('/learn/1-2')->assertOk()->assertSee('Variables are labeled boxes');
-        $this->get('/learn')->assertSee('1 of 2')->assertSee(route('learn.show', '1-2'));
+        $this->get('/learn')->assertSee('1 of 5')->assertSee(route('learn.show', '1-2'));
 
         // A finished lesson can be read again, and finishing it twice saves only one row.
         $this->get('/learn/1-1')->assertOk()->assertSee('You finished this lesson');
@@ -114,14 +114,28 @@ class LearningPathTest extends TestCase
         $this->assertSame(0, $member->lessonProgress()->count());
     }
 
-    public function test_finishing_the_last_lesson_returns_to_the_map(): void
+    public function test_finishing_an_island_sails_to_the_next_one(): void
     {
         $member = User::factory()->create();
         $member->lessonProgress()->create(['lesson' => '1-1', 'completed_at' => now()]);
         $this->solveAll($member, '1-2');
 
-        $this->actingAs($member)->post('/learn/1-2/finish')->assertRedirect('/learn');
-        $this->get('/learn')->assertSee('2 of 2')->assertSee('Island cleared');
+        $this->actingAs($member)->post('/learn/1-2/finish')->assertRedirect('/learn/2-1');
+        $this->get('/learn')->assertSee('2 of 5')->assertSee('Island cleared')
+            ->assertSee(route('learn.show', '2-1'));
+        $this->get('/learn/2-1')->assertOk()->assertSee('Reading input');
+    }
+
+    public function test_finishing_the_last_lesson_returns_to_the_map(): void
+    {
+        $member = User::factory()->create();
+        foreach (['1-1', '1-2', '2-1', '2-2'] as $slug) {
+            $member->lessonProgress()->create(['lesson' => $slug, 'completed_at' => now()]);
+        }
+        $this->solveAll($member, '2-3');
+
+        $this->actingAs($member)->post('/learn/2-3/finish')->assertRedirect('/learn');
+        $this->get('/learn')->assertSee('5 of 5');
     }
 
     /* ---- Finishing only after every exercise is solved (Step 13d-2) ---- */

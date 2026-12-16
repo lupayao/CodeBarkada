@@ -3,6 +3,7 @@
     learn/tracer.blade.php draws one of these for every step and hides all but the current one.
     Needs $example (the lesson's example: file name and lines), $step (one step from
     CodeBarkadaService::traceSteps) and $slug (the lesson, e.g. "1-2").
+    A program that reads input also gets an Input panel ($step['input']).
     The buttons are plain links (?step=3#watch), so the player works without JavaScript.
 --}}
 <div class="row g-3">
@@ -15,6 +16,15 @@
     </div>
 
     <div class="col-md-5 d-flex flex-column gap-3">
+        {{-- Input: what the judge types. Lines already read are dimmed with a ✓, the line this step
+             read is highlighted, and lines not read yet wait below. Only for programs that read input. --}}
+        @if ($step['input'] !== null)
+            <div class="code-panel">
+                <div class="code-panel-head">Input <span class="fw-normal">· {{ $step['inputRead'] }} of {{ count($step['input']) }} lines read</span></div>
+                <pre class="code-output tracer-input">@foreach ($step['input'] as $in)<span class="is-{{ $in['state'] }}">@if ($in['state'] === 'read')<span aria-hidden="true">✓ </span>@endif{{ $in['text'] }}<span class="visually-hidden">{{ ['read' => ' (read)', 'new' => ' (just read)', 'waiting' => ' (not read yet)'][$in['state']] }}</span></span>@endforeach</pre>
+            </div>
+        @endif
+
         {{-- Variables: one labeled box each. A box this step changed gets a yellow border, with its old value crossed out. --}}
         <div class="code-panel">
             <div class="code-panel-head">Variables</div>

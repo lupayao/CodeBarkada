@@ -76,8 +76,8 @@ class AdviserLessonProgressTest extends TestCase
         $report = $this->service()->memberLessonReport($member);
 
         $this->assertSame(1, $report['finished']);
-        $this->assertSame(2, $report['total']);
-        $this->assertSame([3, 1, 4], [$report['solved'], $report['withHelp'], $report['exercises']]);
+        $this->assertSame(5, $report['total']);     // Islands 1 and 2
+        $this->assertSame([3, 1, 10], [$report['solved'], $report['withHelp'], $report['exercises']]);
         $this->assertSame([1, 2], [$report['firstRight'], $report['answered']]);
         $this->assertSame(33, $report['helpRate']);
         $this->assertFalse($report['flagged']);   // only 3 solves
@@ -149,8 +149,8 @@ class AdviserLessonProgressTest extends TestCase
             ->assertOk()
             ->assertSee('Lessons')
             ->assertSee('Help rate')
-            ->assertSee('1 of 2')
-            ->assertSee('0 of 2')
+            ->assertSee('1 of 5')
+            ->assertSee('0 of 5')
             ->assertSee('⚑ 75%')
             ->assertSee('100%')
             ->getContent();

@@ -48,8 +48,14 @@
                                 <pre class="code-lines"><code>@foreach ($lesson['example']['lines'] as $line)<span class="code-line">{{ $line }}</span>@endforeach</code></pre>
                             </div>
                         </div>
-                        <div class="col-md-5">
-                            <div class="code-panel h-100">
+                        <div class="col-md-5 d-flex flex-column gap-3">
+                            @if ($lesson['example']['input'] !== null)
+                                <div class="code-panel">
+                                    <div class="code-panel-head">Input</div>
+                                    <pre class="code-output code-input">{{ $lesson['example']['input'] }}</pre>
+                                </div>
+                            @endif
+                            <div class="code-panel flex-grow-1">
                                 <div class="code-panel-head">Output</div>
                                 <pre class="code-output">{{ $lesson['example']['output'] }}</pre>
                             </div>

@@ -61,9 +61,13 @@ class MemberDashboardTest extends TestCase
     public function test_after_the_last_lesson_the_map_is_suggested(): void
     {
         $member = User::factory()->create();
-        $member->lessonProgress()->create(['lesson' => '1-1', 'completed_at' => now()]);
-        $member->lessonProgress()->create(['lesson' => '1-2', 'completed_at' => now()]);
+        foreach (['1-1', '1-2', '2-1', '2-2'] as $slug) {
+            $member->lessonProgress()->create(['lesson' => $slug, 'completed_at' => now()]);
+        }
+        // Island 1 done: the next lesson is on Island 2.
+        $this->actingAs($member)->get('/')->assertSee('2.3 Contest input: fast and big');
 
+        $member->lessonProgress()->create(['lesson' => '2-3', 'completed_at' => now()]);
         $this->actingAs($member)->get('/')->assertSee('All lessons so far are done!');
     }
 

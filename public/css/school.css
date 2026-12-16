@@ -374,6 +374,14 @@ h1{font-weight:800}
 .code-line.is-running::before{color:var(--sun); font-weight:700}
 .tracer-output{padding-inline:0}
 .tracer-output > span{display:block; min-height:1.6em; padding-inline:12px}
+/* Input (what the judge types): cream like typed text, not green like output (cream on --ink 15.4:1).
+   In the tracer: lines already read are muted with a ✓ (7.2:1 or more), the line just read gets the
+   same yellow bar as a line just printed, and lines not read yet stay cream. */
+.code-input{color:var(--text)}
+.tracer-input{padding-inline:0; color:var(--text)}
+.tracer-input > span{display:block; min-height:1.6em; padding-inline:12px}
+.tracer-input > .is-read{color:var(--muted)}
+.tracer-input > .is-new{background:color-mix(in srgb,var(--sun) 14%,var(--ink)); box-shadow:inset 4px 0 0 var(--sun)}
 .tracer-boxes{display:flex; flex-wrap:wrap; gap:10px; padding:12px}
 .tracer-box{min-width:6.5rem; background:var(--panel); border:1px solid var(--line); border-radius:8px}
 .tracer-box-name{padding:2px 8px; font-family:var(--f-mono); font-size:12px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line)}

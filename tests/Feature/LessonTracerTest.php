@@ -102,6 +102,16 @@ class LessonTracerTest extends TestCase
                     implode("\n", end($lesson['trace'])['output']),
                     "Lesson {$slug} ({$track}): the trace's prints don't add up to the example's output.",
                 );
+
+                // The trace's 'read's use up exactly the example's input: no more, no less.
+                $this->assertSame(
+                    count($lesson['example']['inputLines'] ?? []),
+                    end($lesson['trace'])['inputRead'],
+                    "Lesson {$slug} ({$track}): the trace's 'read's don't add up to the example's input lines.",
+                );
+                if ($lesson['example']['input'] === null) {
+                    $this->assertNull(end($lesson['trace'])['input'], "Lesson {$slug} ({$track}) reads input but has no 'input'.");
+                }
             }
         }
     }
@@ -188,6 +198,56 @@ class LessonTracerTest extends TestCase
         $this->assertStringContainsString('Step 6 of 6 · line 10', $step);
         $this->assertStringContainsString('The program has finished', $step);
         $this->assertStringContainsString('<pre class="code-output tracer-output"><span class="">PSHS Caraga has 25 members</span></pre>', $step);
+    }
+
+    /* ---- The Input panel (Step 13f-1) ---- */
+
+    /** A member who has finished Island 1, so lesson 2-1 (Reading input) is open. */
+    private function memberOnIsland2(string $track = 'py'): User
+    {
+        $member = User::factory()->create(['track' => $track]);
+        foreach (['1-1', '1-2'] as $slug) {
+            $member->lessonProgress()->create(['lesson' => $slug, 'completed_at' => now()]);
+        }
+
+        return $member;
+    }
+
+    public function test_each_step_knows_which_input_lines_were_read(): void
+    {
+        $steps = $this->service()->lesson('2-1', 'py')['trace'];
+        $states = fn (array $step) => array_column($step['input'], 'state', 'text');
+
+        $this->assertSame(['Ana' => 'waiting', '12' => 'waiting'], $states($steps[0]));
+        $this->assertSame(['Ana' => 'new', '12' => 'waiting'], $states($steps[1]));
+        $this->assertSame(['Ana' => 'read', '12' => 'new'], $states($steps[2]));
+        $this->assertSame(['Ana' => 'read', '12' => 'read'], $states($steps[4]));
+        $this->assertSame([0, 1, 2, 2], [$steps[0]['inputRead'], $steps[1]['inputRead'], $steps[2]['inputRead'], $steps[4]['inputRead']]);
+
+        // A program without input has no Input panel at all.
+        $this->assertNull($this->service()->lesson('1-1', 'py')['trace'][1]['input']);
+    }
+
+    public function test_the_page_shows_the_input_panel(): void
+    {
+        $page = $this->actingAs($this->memberOnIsland2('cpp'))->get('/learn/2-1?step=4')->assertOk()->getContent();
+        $step = $this->visibleStep($page);
+
+        // cpp step 4 is cin >> name (line 8): the first line was just read, the second waits.
+        $this->assertStringContainsString('1 of 2 lines read', $step);
+        $this->assertStringContainsString('<span class="is-new">Ana<span class="visually-hidden"> (just read)</span></span>', $step);
+        $this->assertStringContainsString('<span class="is-waiting">12<span class="visually-hidden"> (not read yet)</span></span>', $step);
+
+        // Lesson 1-2 reads nothing: no Input panel.
+        $other = $this->actingAs($this->memberOnLesson2())->get('/learn/1-2?step=2')->getContent();
+        $this->assertStringNotContainsString('tracer-input', $this->visibleStep($other));
+    }
+
+    public function test_an_exercise_that_reads_input_shows_it(): void
+    {
+        $this->actingAs($this->memberOnIsland2())->get('/learn/2-1')
+            ->assertOk()
+            ->assertSee('<pre class="code-output code-input">21</pre>', false);
     }
 
     public function test_a_step_that_is_not_a_number_shows_step_0(): void
