@@ -142,10 +142,10 @@ class ResourcesTest extends TestCase
         $py = $service->resourcesPage('py')['bookIslands'];
         $cpp = $service->resourcesPage('cpp')['bookIslands'];
 
-        $this->assertSame([1, 2, 5, 7, 8, 9], array_column($py, 'number'));
-        $this->assertSame('Lists and strings', $py[2]['name']);
-        $this->assertSame('Arrays and strings', $cpp[2]['name']);
-        $this->assertStringContainsString('Chapter 3', $py[3]['read']);
+        $this->assertSame([1, 2, 3, 5, 7, 8, 9], array_column($py, 'number'));
+        $this->assertSame('Lists and strings', $py[3]['name']);
+        $this->assertSame('Arrays and strings', $cpp[3]['name']);
+        $this->assertStringContainsString('Chapter 3', $py[4]['read']);   // Island 7, Sorting
 
         $this->actingAs(User::factory()->create(['track' => 'cpp']))->get('/resources')
             ->assertSee('Read it alongside the islands')

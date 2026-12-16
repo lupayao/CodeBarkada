@@ -1280,7 +1280,7 @@ class CodeBarkadaService
                 $lessons[] = [
                     'slug' => $slug,
                     'number' => $k + 1,
-                    'title' => $this->lessonFile($slug)['title'],
+                    'title' => $this->forTrack($this->lessonFile($slug)['title'], $member->track),
                     'state' => in_array($slug, $done, true) ? 'done' : ($slug === $next ? 'next' : 'locked'),
                 ];
             }
@@ -1977,7 +1977,7 @@ class CodeBarkadaService
             $lessons[] = [
                 'slug' => $slug,
                 'label' => str_replace('-', '.', $slug),              // "1-2" is shown as "1.2"
-                'title' => $file['title'],
+                'title' => $this->forTrack($file['title'], $member->track),   // a title can differ per track
                 'finishedAt' => $finished->get($slug)?->completed_at,
                 'started' => $solved->isNotEmpty() || $answered->isNotEmpty(),
                 'exercises' => count($file['exercises'] ?? []),

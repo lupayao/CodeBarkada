@@ -15,6 +15,12 @@ class LearningPathTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** How many lessons the path has, e.g. " of 7" on the map. Read from the files, so adding a lesson needs no test changes. */
+    private function ofTotal(): string
+    {
+        return ' of '.count(app(CodeBarkadaService::class)->lessonOrder());
+    }
+
     public function test_only_members_can_open_the_learning_path(): void
     {
         $this->get('/learn')->assertRedirect('/login');
@@ -32,7 +38,7 @@ class LearningPathTest extends TestCase
             ->assertSee('Math and algorithms')
             ->assertSee('First-time competitor')
             ->assertSee('Output and variables')
-            ->assertSee('0 of 5')
+            ->assertSee('0'.$this->ofTotal())
             ->assertSee(route('learn.show', '1-1'))
             ->assertDontSee(route('learn.show', '1-2'))   // locked: shown as text, not a link
             ->assertSee('Coming soon');
@@ -98,7 +104,7 @@ class LearningPathTest extends TestCase
 
         $this->assertSame(['1-1'], $member->lessonProgress()->pluck('lesson')->all());
         $this->get('/learn/1-2')->assertOk()->assertSee('Variables are labeled boxes');
-        $this->get('/learn')->assertSee('1 of 5')->assertSee(route('learn.show', '1-2'));
+        $this->get('/learn')->assertSee('1'.$this->ofTotal())->assertSee(route('learn.show', '1-2'));
 
         // A finished lesson can be read again, and finishing it twice saves only one row.
         $this->get('/learn/1-1')->assertOk()->assertSee('You finished this lesson');
@@ -121,21 +127,37 @@ class LearningPathTest extends TestCase
         $this->solveAll($member, '1-2');
 
         $this->actingAs($member)->post('/learn/1-2/finish')->assertRedirect('/learn/2-1');
-        $this->get('/learn')->assertSee('2 of 5')->assertSee('Island cleared')
+        $this->get('/learn')->assertSee('2'.$this->ofTotal())->assertSee('Island cleared')
             ->assertSee(route('learn.show', '2-1'));
         $this->get('/learn/2-1')->assertOk()->assertSee('Reading input');
+    }
+
+    /** Lesson 3.2's title differs per track: the map and the adviser's report show the member's own. */
+    public function test_a_lesson_title_follows_the_track(): void
+    {
+        $py = User::factory()->create(['track' => 'py']);
+        $cpp = User::factory()->create(['track' => 'cpp']);
+
+        $this->actingAs($py)->get('/learn')->assertOk()->assertSee('More than two choices: elif');
+        $this->actingAs($cpp)->get('/learn')->assertOk()->assertSee('More than two choices: else if');
+
+        $titles = array_column(app(CodeBarkadaService::class)->memberLessonReport($cpp)['lessons'], 'title', 'slug');
+        $this->assertSame('More than two choices: else if', $titles['3-2']);
     }
 
     public function test_finishing_the_last_lesson_returns_to_the_map(): void
     {
         $member = User::factory()->create();
-        foreach (['1-1', '1-2', '2-1', '2-2'] as $slug) {
+        $order = app(CodeBarkadaService::class)->lessonOrder();
+        $last = array_pop($order);
+        foreach ($order as $slug) {
             $member->lessonProgress()->create(['lesson' => $slug, 'completed_at' => now()]);
         }
-        $this->solveAll($member, '2-3');
+        $this->solveAll($member, $last);
 
-        $this->actingAs($member)->post('/learn/2-3/finish')->assertRedirect('/learn');
-        $this->get('/learn')->assertSee('5 of 5');
+        $this->actingAs($member)->post("/learn/{$last}/finish")->assertRedirect('/learn');
+        $total = count($order) + 1;
+        $this->get('/learn')->assertSee("{$total} of {$total}");
     }
 
     /* ---- Finishing only after every exercise is solved (Step 13d-2) ---- */

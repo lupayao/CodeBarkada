@@ -76,8 +76,11 @@ class AdviserLessonProgressTest extends TestCase
         $report = $this->service()->memberLessonReport($member);
 
         $this->assertSame(1, $report['finished']);
-        $this->assertSame(5, $report['total']);     // Islands 1 and 2
-        $this->assertSame([3, 1, 10], [$report['solved'], $report['withHelp'], $report['exercises']]);
+        // Every lesson on the path, and all their exercises (read from the files, so new lessons need no change here).
+        $order = $this->service()->lessonOrder();
+        $exercises = array_sum(array_map(fn ($slug) => count($this->service()->lesson($slug, 'py')['exercises']), $order));
+        $this->assertSame(count($order), $report['total']);
+        $this->assertSame([3, 1, $exercises], [$report['solved'], $report['withHelp'], $report['exercises']]);
         $this->assertSame([1, 2], [$report['firstRight'], $report['answered']]);
         $this->assertSame(33, $report['helpRate']);
         $this->assertFalse($report['flagged']);   // only 3 solves
@@ -149,8 +152,8 @@ class AdviserLessonProgressTest extends TestCase
             ->assertOk()
             ->assertSee('Lessons')
             ->assertSee('Help rate')
-            ->assertSee('1 of 5')
-            ->assertSee('0 of 5')
+            ->assertSee('1 of '.count($this->service()->lessonOrder()))
+            ->assertSee('0 of '.count($this->service()->lessonOrder()))
             ->assertSee('⚑ 75%')
             ->assertSee('100%')
             ->getContent();

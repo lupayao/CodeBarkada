@@ -43,7 +43,7 @@ return [
     'islands' => [
         1 => ['leg' => 1, 'name' => 'Output and variables', 'lessons' => ['1-1', '1-2'], 'read' => 'Chapter 1: Introduction (input and output, working with numbers)'],
         2 => ['leg' => 1, 'name' => 'Input and arithmetic', 'lessons' => ['2-1', '2-2', '2-3'], 'read' => 'Chapter 1: Introduction (input and output, working with numbers, mathematics)'],
-        3 => ['leg' => 1, 'name' => 'Conditions', 'lessons' => []],
+        3 => ['leg' => 1, 'name' => 'Conditions', 'lessons' => ['3-1', '3-2'], 'read' => 'Chapter 1: Introduction (mathematics: logic)'],
         4 => ['leg' => 1, 'name' => 'Loops', 'lessons' => [],
             'practice' => [1068 => 'Weird Algorithm', 1083 => 'Missing Number']],
         5 => ['leg' => 1, 'name' => ['py' => 'Lists and strings', 'cpp' => 'Arrays and strings'], 'lessons' => [], 'read' => 'Chapter 4: Data structures',

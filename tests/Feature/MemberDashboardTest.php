@@ -67,7 +67,10 @@ class MemberDashboardTest extends TestCase
         // Island 1 done: the next lesson is on Island 2.
         $this->actingAs($member)->get('/')->assertSee('2.3 Contest input: fast and big');
 
-        $member->lessonProgress()->create(['lesson' => '2-3', 'completed_at' => now()]);
+        // Every lesson on the path done (read from the files, so new lessons need no change here).
+        foreach (array_diff(app(CodeBarkadaService::class)->lessonOrder(), ['1-1', '1-2', '2-1', '2-2']) as $slug) {
+            $member->lessonProgress()->create(['lesson' => $slug, 'completed_at' => now()]);
+        }
         $this->actingAs($member)->get('/')->assertSee('All lessons so far are done!');
     }
 
